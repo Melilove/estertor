@@ -134,7 +134,7 @@ const VIAJE = (() => {
 
   // La soñadora recibe el golpe en lugar de la nave.
   function absorber() {
-    e.orbita = false; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora tomó el golpe');
+    e.orbita = false; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora te abrazó');
   }
 
   function dano() {

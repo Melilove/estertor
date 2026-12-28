@@ -77,7 +77,7 @@ const PODERES = [
   { nombre: 'Marea', texto: 'atrae las Lumellas y aclara La Luna' },
   { nombre: 'Enigma', texto: 'detiene los obstáculos un momento' },
   { nombre: 'Otra vida', texto: 'con la luna llena te revive, una vez' },
-  { nombre: 'Órbita', texto: 'absorbe el próximo golpe' }
+  { nombre: 'Órbita', texto: 'te cuida del próximo golpe' }
 ];
 
 // Lo que se cuenta de cada gato cuando se le visita en Bellisimalandia, en el mismo orden.
@@ -89,7 +89,7 @@ const FICHAS_GATOS = [
   { apodo: 'Brace', arcano: 20, lugar: 'la pista de brasas', gusta: 'el bajo a todo volumen',
     historia: 'Se apagó tres veces y volvió tres veces, cada vez con una cola más. Ronronea a 112, igual que los parlantes.' },
   { apodo: 'Nanna', arcano: 17, lugar: 'el jardín en órbita', gusta: 'dormir 11 horas y soñar otras 11',
-    historia: 'Sueña con un ojo entreabierto. Su anillo gira mientras duerme y recibe los golpes por ti.' }
+    historia: 'Sueña con un ojo entreabierto. Su anillo gira despacio, abraza tu nave y la mantiene a salvo.' }
 ];
 
 // La nave original. No la entrega el ritual.
