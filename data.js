@@ -80,6 +80,18 @@ const PODERES = [
   { nombre: 'Órbita', texto: 'absorbe el próximo golpe' }
 ];
 
+// Lo que se cuenta de cada gato cuando se le visita en Bellisimalandia, en el mismo orden.
+const FICHAS_GATOS = [
+  { apodo: 'Perla', arcano: 18, lugar: 'la laguna de las mareas', gusta: 'contar las fases de la luna en voz baja',
+    historia: 'La noche 18 la luna bajó a mojarse los pies y ella se quedó en su orilla. Desde entonces mueve la marea con la cola.' },
+  { apodo: 'Sibilla', arcano: 10, lugar: 'la biblioteca de las cartas', gusta: 'las cartas que nadie se atrevió a enviar',
+    historia: 'Cuida las letras de Bellisimalandia junto a la puerta roja. Antes de dejarte pasar pregunta algo, y mientras piensas todo se queda quieto.' },
+  { apodo: 'Brace', arcano: 20, lugar: 'la pista de brasas', gusta: 'el bajo a todo volumen',
+    historia: 'Se apagó tres veces y volvió tres veces, cada vez con una cola más. Ronronea a 112, igual que los parlantes.' },
+  { apodo: 'Nanna', arcano: 17, lugar: 'el jardín en órbita', gusta: 'dormir 11 horas y soñar otras 11',
+    historia: 'Sueña con un ojo entreabierto. Su anillo gira mientras duerme y recibe los golpes por ti.' }
+];
+
 // La nave original. No la entrega el ritual.
 const AFELIO = { nombre: 'Afelio', hueso: 'sacro', arcano: 13, sello: '3-11-8' };
 

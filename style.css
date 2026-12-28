@@ -91,6 +91,19 @@ button.peligro { background: var(--c2); }
 .gato b { font-weight: 400; font-size: 13px; color: #ffd166; }
 .gato small { font-size: 11px; line-height: 1.4; }
 .sombra svg { filter: brightness(0) invert(1); opacity: .14; }
+#gatos button.gato { border-color: #4a2c78; border-radius: 14px; }
+.visitar { cursor: pointer; }
+.visitar:focus-visible { stroke: #ffd166; outline: none; }
+
+#habitat { background: #160d2b; color: #f6e7f2; }
+#habitat button { color: #f6e7f2; border-color: #ff5fa8; }
+#habitat button[aria-pressed="true"] { background: #ff5fa8; color: #160d2b; }
+#habitat .sub { color: #4fe0d0; }
+#habitat .ficha { border-color: #4a2c78; width: 100%; padding: 4px 12px; }
+#habitat .dato { border-bottom-color: #4a2c78; }
+#habitat .dato span:first-child { color: #ffd166; flex-shrink: 0; }
+#hab-escena { cursor: pointer; }
+#hab-escena .respira { animation: respira 4.6s ease-in-out infinite; transform-origin: 100px 156px; }
 .llega { animation: llega 1.8s ease-out both; transform-box: fill-box; transform-origin: center; }
 @keyframes llega { from { opacity: 0; transform: scale(.2) translateY(60px); } 70% { opacity: 1; transform: scale(1.25); } }
 

@@ -55,6 +55,8 @@
       <div id="rev-hueso" class="arte pequeno"></div>
       <div id="rev-ficha" class="ficha"></div>
       <button id="zarpar" class="principal">zarpar</button>
+      <button id="rev-soltar">soltar este eco</button>
+      <button id="rev-volver">volver</button>
     </section>
 
     <section id="zarpe" class="pantalla" hidden>
@@ -110,6 +112,7 @@
     <section id="hogar" class="pantalla" hidden>
       <div id="hog-carta" class="arte"></div>
       <p id="hog-texto"></p>
+      <p class="nota">toca un gatito para visitarlo</p>
       <button data-accion="compartir" class="principal rosa">compartir</button>
       <button id="ver-gatos">mis gatos</button>
       <button id="viajar">volver a viajar</button>
@@ -126,8 +129,18 @@
     <section id="gatos" class="pantalla" hidden>
       <p class="sub" id="gat-cuenta"></p>
       <div id="gat-lista" class="gatos"></div>
-      <p class="nota">Cada llegada a Bellisimalandia trae uno.</p>
+      <p class="nota">Cada llegada a Bellisimalandia trae uno. Toca uno para visitarlo.</p>
       <button data-accion="volver">volver</button>
+    </section>
+
+    <section id="habitat" class="pantalla" hidden>
+      <h2 id="hab-nombre"></h2>
+      <p class="sub" id="hab-titulo"></p>
+      <div id="hab-escena" class="arte" role="button" tabindex="0" aria-label="Tocar al gatito para que cambie"></div>
+      <div id="hab-poses" class="fila"></div>
+      <div id="hab-ficha" class="ficha"></div>
+      <p id="hab-historia" class="nota"></p>
+      <button id="hab-volver">volver</button>
     </section>
 
     <section id="aliada" class="pantalla" hidden>

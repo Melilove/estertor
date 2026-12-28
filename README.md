@@ -11,6 +11,7 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 - Tienes 4 latidos. Cada golpe apaga uno y el Estertor se acerca. Las gotas de Lumella lo alejan.
 - En VII, XIII y XVIII se guarda un punto de retorno.
 - Cada llegada a Bellisimalandia trae un gato. Elige cuál te acompaña: con la luna llena (8 Lumellas), tócala para usar su poder.
+- Toca un gato en Bellisimalandia (o en «mis gatos») para visitarlo en su hábitat: duerme, se limpia o se pone de guatita.
 - El radar muestra lo que falta para llegar, en respiri.
 - Comparte tu nave: quien abra el enlace la verá en su radar.
 - Si una Carezza se pega, sacude el dedo de lado a lado.

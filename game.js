@@ -36,7 +36,7 @@ const VIAJE = (() => {
     const etapa = o.etapa || 0, v = o.viaje || {};
     return { t: 0, reloj: etapa * SEG_ETAPA, etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: etapa >= 13, otra: 5,
-      nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 60, lado: 1,
+      nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
       luna: v.luna || 0, sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
       marea: 0, chispa: 0, enigma: 0, orbita: false, ronroneo: 0, destello: 0, latir: 0, cartel: 0,
       guia: o.guiar ? 0 : 3, visto: {} };
@@ -194,8 +194,8 @@ const VIAJE = (() => {
 
     // El gato flota al lado con un pequeño retraso y cambia de costado junto a la pared. Nada lo toca.
     const libre = W - pared(navY()) - e.x;
-    if (e.lado > 0 && libre < 85) e.lado = -1; else if (e.lado < 0 && libre > 105) e.lado = 1;
-    e.gx += (e.x + 60 * e.lado - e.gx) * Math.min(1, dt * 5);
+    if (e.lado > 0 && libre < 66) e.lado = -1; else if (e.lado < 0 && libre > 86) e.lado = 1;
+    e.gx += (e.x + 43 * e.lado - e.gx) * Math.min(1, dt * 5);
 
     const quieto = e.enigma > 0;
     if (!quieto) {
@@ -403,7 +403,7 @@ const VIAJE = (() => {
   // cbs.retrato: el gato elegido, ya dibujado. Mientras la soñadora orbita, no está al lado.
   function companero() {
     if (!cbs.retrato || e.orbita) return;
-    g.drawImage(cbs.retrato, e.gx - 33, navY() - 6 + Math.sin(e.t * 2.4) * 5, 66, 73);
+    g.drawImage(cbs.retrato, e.gx - 15, navY() - 2 + Math.sin(e.t * 2.4) * 4, 30, 30); // más pequeño que la nave
   }
 
   // La soñadora gira alrededor de la nave.
