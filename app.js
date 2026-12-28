@@ -209,6 +209,19 @@
     b.setAttribute('aria-label', !despierta ? 'Luna dormida' : p >= 1 ? 'Luna llena: tocar' : 'Luna ' + fase + ' de 8');
   }
 
+  // El dibujo de cada gato se prepara una sola vez para pintarlo durante el vuelo.
+  const retratos = [];
+  function retrato(i) {
+    if (retratos[i]) return retratos[i];
+    const hoja = retratos[i] = document.createElement('canvas');
+    hoja.width = 198; hoja.height = 220;
+    const imagen = new Image();
+    imagen.onload = () => hoja.getContext('2d').drawImage(imagen, 0, 0, 198, 220);
+    imagen.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      ARTE.gato(i).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="198" height="220" '));
+    return hoja;
+  }
+
   function zarpar() {
     const n = activa();
     if (!n) return ritual('principal');
@@ -223,6 +236,7 @@
       etapa: prueba || datos.punto,
       gato: reunidos() ? datos.gato : null,
       gatos: reunidos(),
+      retrato: reunidos() && datos.gato !== null ? retrato(datos.gato) : null,
       viaje: datos.viaje,
       guiar: !datos.guiado,
       alEtapa: e => { $('etapa').textContent = arcano(e); datos.lejos = Math.max(datos.lejos ?? 0, e); },

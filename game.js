@@ -36,7 +36,7 @@ const VIAJE = (() => {
     const etapa = o.etapa || 0, v = o.viaje || {};
     return { t: 0, reloj: etapa * SEG_ETAPA, etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: etapa >= 13, otra: 5,
-      nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0,
+      nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 60, lado: 1,
       luna: v.luna || 0, sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
       marea: 0, chispa: 0, enigma: 0, orbita: false, ronroneo: 0, destello: 0, latir: 0, cartel: 0,
       guia: o.guiar ? 0 : 3, visto: {} };
@@ -192,6 +192,11 @@ const VIAJE = (() => {
     const borde = pared(navY()) + RADIO;
     if (e.x < borde || e.x > W - borde) { e.x = limitar(e.x, borde, W - borde); e.meta = limitar(e.meta, borde, W - borde); }
 
+    // El gato flota al lado con un pequeño retraso y cambia de costado junto a la pared. Nada lo toca.
+    const libre = W - pared(navY()) - e.x;
+    if (e.lado > 0 && libre < 85) e.lado = -1; else if (e.lado < 0 && libre > 105) e.lado = 1;
+    e.gx += (e.x + 60 * e.lado - e.gx) * Math.min(1, dt * 5);
+
     const quieto = e.enigma > 0;
     if (!quieto) {
       e.falta -= vel * dt;
@@ -206,7 +211,7 @@ const VIAJE = (() => {
       e.luces = n === 17 ? .6 : azar(3.5, 6);
     }
     if (e.marea > 0 && (e.chispa -= dt) <= 0) { e.obs.push(lumella()); e.chispa = 1.5; }
-    if (n >= 18 && !e.mano && !quieto) {
+    if (n >= 13 && !e.mano && !quieto) {
       e.otra -= dt;
       if (e.otra <= 0) {
         e.mano = { x: Math.random() < .5 ? 40 : W - 40, y: 60, t: 0, pegada: false };
@@ -395,6 +400,12 @@ const VIAJE = (() => {
     g.globalAlpha = 1;
   }
 
+  // cbs.retrato: el gato elegido, ya dibujado. Mientras la soñadora orbita, no está al lado.
+  function companero() {
+    if (!cbs.retrato || e.orbita) return;
+    g.drawImage(cbs.retrato, e.gx - 33, navY() - 6 + Math.sin(e.t * 2.4) * 5, 66, 73);
+  }
+
   // La soñadora gira alrededor de la nave.
   function orbita() {
     if (!e.orbita) return;
@@ -504,6 +515,7 @@ const VIAJE = (() => {
     if (e.ronroneo > 0) anillos(e.ronroneo, '#ff5fa8');
     nave();
     orbita();
+    companero();
     manoDibujo();
     if (e.fenix > 0) {
       const a = e.fenix / 2.4, r = (1 - a) * 260 + 20;
