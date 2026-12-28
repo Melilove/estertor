@@ -8,9 +8,13 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 ## Cómo se juega
 
 - Arrastra el dedo para mover la nave.
-- Si rozas un obstáculo, el Estertor se acerca. Las gotas de Lumella lo alejan.
+- Tienes 4 latidos. Cada golpe apaga uno y el Estertor se acerca. Las gotas de Lumella lo alejan.
+- En VII, XIII y XVIII se guarda un punto de retorno.
+- Cada llegada a Bellisimalandia trae un gato. Elige cuál te acompaña: con la luna llena (8 Lumellas), tócala para usar su poder.
+- El radar muestra lo que falta para llegar, en respiri.
+- Comparte tu nave: quien abra el enlace la verá en su radar.
 - Si una Carezza se pega, sacude el dedo de lado a lado.
-- Si caes, renaces. Desde XIII, *La Morte*, renaces en ese punto.
+- Si caes, renaces desde tu último punto de retorno, o empiezas desde 0.
 
 ## Instalar en Android
 

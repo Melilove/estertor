@@ -45,6 +45,55 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 #susurro { font-size: 17px; min-height: 40px; transition: opacity .5s; }
 #susurro small { display: block; font-size: 12px; opacity: .8; }
 
+#respiri { font-size: 12px; color: #ffd166; background: color-mix(in srgb, var(--b) 72%, transparent); border-radius: 999px; padding: 2px 10px; margin-top: -4px; }
+/* El arcano va bajo la línea de pulso (dibujada en los primeros 44 de 360 de ancho). */
+#juego { touch-action: none; padding-top: 13.6%; }
+#juego button { touch-action: none; }
+.redondo { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); width: 56px; height: 56px; padding: 8px; background: color-mix(in srgb, var(--b) 80%, transparent); }
+.redondo svg { display: block; width: 100%; height: 100%; }
+#btn-radar { left: 14px; }
+#btn-luna { right: 14px; }
+#btn-luna.dormida { opacity: .35; }
+#btn-luna.llena { border-color: #ffd166; color: #ffd166; animation: brilla 1s ease-in-out infinite; }
+@keyframes brilla { 50% { transform: scale(1.14); } }
+
+/* Listas: ficha de la nave, radar, gatos */
+.lista { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.lista > button { align-self: center; }
+.dato { display: flex; justify-content: space-between; gap: 12px; text-align: left; font-size: 13px; padding: 3px 0; border-bottom: 1px solid var(--c1); }
+.dato span:last-child { text-align: right; color: #fff3ee; }
+.tarjeta { display: flex; flex-direction: column; padding: 10px 16px; }
+.tarjeta small { opacity: .75; }
+.hueso { height: 80px; }
+.hueso svg { width: 100%; height: 100%; }
+.nota { font-size: 12px; opacity: .75; line-height: 1.5; }
+.fila-nave { display: flex; gap: 6px; align-items: center; }
+button.elige { flex: 1; border-radius: 12px; text-align: left; }
+button small { display: block; font-size: 11px; opacity: .75; }
+button.chico { font-size: 12px; padding: 6px 10px; }
+button.peligro { background: var(--c2); }
+.compania { display: flex; align-items: center; gap: 10px; width: 100%; border-radius: 14px; text-align: left; padding: 6px 12px; }
+.compania[aria-pressed="true"] { border: 2px solid #ffd166; background: var(--c1); }
+.compania b { display: block; font-weight: 400; }
+.mini { flex: 0 0 54px; height: 60px; }
+.mini svg { width: 100%; height: 100%; }
+#radar { justify-content: flex-start; }
+.radar { width: min(100%, 240px); }
+.radar svg { display: block; width: 100%; font-size: 11px; }
+.barrido { animation: barrer 4s linear infinite; }
+@keyframes barrer { to { transform: rotate(360deg); } }
+
+#gatos { background: #160d2b; color: #f6e7f2; }
+#gatos button { color: #f6e7f2; border-color: #ff5fa8; }
+.gatos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.gato { border: 1px solid #4a2c78; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+.gato svg { width: 100%; height: 120px; }
+.gato b { font-weight: 400; font-size: 13px; color: #ffd166; }
+.gato small { font-size: 11px; line-height: 1.4; }
+.sombra svg { filter: brightness(0) invert(1); opacity: .14; }
+.llega { animation: llega 1.8s ease-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes llega { from { opacity: 0; transform: scale(.2) translateY(60px); } 70% { opacity: 1; transform: scale(1.25); } }
+
 #hogar { background: #160d2b; color: #f6e7f2; }
 #hogar button { color: #f6e7f2; border-color: #ff5fa8; }
 #hogar button.rosa { background: #ff5fa8; color: #160d2b; }

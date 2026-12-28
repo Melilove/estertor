@@ -106,6 +106,15 @@ const SONIDO = (() => {
     else if (tipo === 'luz') [880, 1318.5, 1760].forEach((f, i) => nota(t + i * .06, f, .1));
     else if (tipo === 'fenix') [220, 330, 440, 660, 880].forEach((f, i) => nota(t + i * .11, f, .14));
     else if (tipo === 'mano') soplo(t, .4, filtro('bandpass', 600, 8, env(t, .35, .4)));
+    else if (tipo === 'ultimo') { latido(t, .7); latido(t + .18, .45); }
+    else if (tipo === 'punto') [659.3, 987.8, 1318.5].forEach((f, i) => nota(t + i * .16, f, .16));
+    else if (tipo === 'luna') [523.3, 784].forEach((f, i) => nota(t + i * .1, f, .13));
+    else if (tipo === 'marea') { respiro(t, 1.6, 500, .35); respiro(t + .5, 1.6, 900, .25); }
+    else if (tipo === 'enigma') [880, 698.5, 587.3, 440].forEach((f, i) => nota(t + i * .13, f, .13));
+    else if (tipo === 'orbita') [1046.5, 1568, 2093].forEach((f, i) => nota(t + i * .05, f, .09));
+    else if (tipo === 'ronroneo') { // un golpeteo grave y parejo, como de gato
+      for (let i = 0; i < 44; i++) osc('sawtooth', 55, t + i * .045, .04, filtro('lowpass', 260, 1, env(t + i * .045, .22, .04)));
+    }
   }
 
   return {

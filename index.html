@@ -27,7 +27,8 @@
       <div class="fila">
         <button data-accion="color"></button>
         <button data-accion="sonido"></button>
-        <button id="otra" hidden>otra nave</button>
+        <button id="mi-nave" hidden>mi nave</button>
+        <button id="mis-gatos" hidden>mis gatos</button>
         <button id="instalar" hidden>instalar app</button>
       </div>
       <p class="firma"><span id="firma"></span></p>
@@ -49,26 +50,48 @@
     </section>
 
     <section id="revelacion" class="pantalla" hidden>
-      <p class="sub">tu nave</p>
+      <p class="sub" id="rev-tipo">tu nave</p>
       <h1 id="rev-nombre"></h1>
       <div id="rev-hueso" class="arte pequeno"></div>
       <div id="rev-ficha" class="ficha"></div>
       <button id="zarpar" class="principal">zarpar</button>
     </section>
 
+    <section id="zarpe" class="pantalla" hidden>
+      <p class="sub">antes de zarpar</p>
+      <h2 id="zar-titulo"></h2>
+      <div id="zar-gatos" class="lista"></div>
+      <button id="zar-ir" class="principal">zarpar</button>
+      <button id="zar-cero">empezar desde 0</button>
+      <button data-accion="salir">volver</button>
+    </section>
+
     <section id="juego" class="pantalla transparente" hidden>
       <button id="pausar" aria-label="Pausa">II</button>
       <p id="etapa"></p>
+      <p id="respiri"></p>
       <p id="susurro"><span></span><small></small></p>
+      <button id="btn-radar" class="redondo" aria-label="Radar">
+        <svg viewBox="-18 -18 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle r="14"/><circle r="6"/><path d="M0 0L11-10"/></svg>
+      </button>
+      <button id="btn-luna" class="redondo"></button>
     </section>
 
     <section id="pausa" class="pantalla velo" hidden>
       <p class="sub">pausa</p>
       <div id="pau-hueso" class="arte pequeno"></div>
       <h2>Respira.</h2>
-      <button id="seguir" class="principal">seguir</button>
+      <button data-accion="continuar" class="principal">seguir</button>
       <button data-accion="sonido"></button>
       <button data-accion="color"></button>
+      <button data-accion="salir">salir</button>
+    </section>
+
+    <section id="radar" class="pantalla velo" hidden>
+      <p class="sub" id="rad-titulo"></p>
+      <div id="rad-dibujo" class="radar"></div>
+      <div id="rad-datos" class="lista"></div>
+      <button data-accion="continuar" class="principal">seguir</button>
       <button data-accion="salir">salir</button>
     </section>
 
@@ -77,7 +100,9 @@
       <h2>Tornami, Fenira</h2>
       <p class="sub">vuelve a mí, renace</p>
       <p id="per-etapa" class="sub"></p>
+      <p id="per-punto" class="sub"></p>
       <button id="renacer" class="principal">renacer</button>
+      <button id="desde-cero">empezar desde 0</button>
       <button data-accion="compartir">compartir mi nave</button>
       <button data-accion="salir">salir</button>
     </section>
@@ -86,8 +111,32 @@
       <div id="hog-carta" class="arte"></div>
       <p id="hog-texto"></p>
       <button data-accion="compartir" class="principal rosa">compartir</button>
+      <button id="ver-gatos">mis gatos</button>
       <button id="viajar">volver a viajar</button>
       <button data-accion="salir">inicio</button>
+    </section>
+
+    <section id="nave" class="pantalla" hidden>
+      <p class="sub">mi nave</p>
+      <div id="nave-cuerpo" class="lista"></div>
+      <button data-accion="compartir" class="principal">compartir mi nave</button>
+      <button id="nave-volver">volver</button>
+    </section>
+
+    <section id="gatos" class="pantalla" hidden>
+      <p class="sub" id="gat-cuenta"></p>
+      <div id="gat-lista" class="gatos"></div>
+      <p class="nota">Cada llegada a Bellisimalandia trae uno.</p>
+      <button data-accion="volver">volver</button>
+    </section>
+
+    <section id="aliada" class="pantalla" hidden>
+      <p class="sub">una nave te busca</p>
+      <h1 id="ali-nombre"></h1>
+      <div id="ali-hueso" class="arte pequeno"></div>
+      <p id="ali-ficha" class="sub"></p>
+      <button id="ali-si" class="principal">sumar a mi radar</button>
+      <button id="ali-no">ahora no</button>
     </section>
 
     <p id="aviso" role="status"></p>

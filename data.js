@@ -66,6 +66,20 @@ const RITUAL = [
   { p: 'La luna pide algo a cambio. ¿Qué le entregas?', r: ['Un recuerdo', 'Un latido', 'Un secreto'] }
 ];
 
+// Etapas donde la nave guarda un punto de retorno: Il Carro, La Morte y La Luna.
+const PUNTOS = [7, 13, 18];
+
+// Lo que falta para llegar se cuenta en respiri: una respiración de 4 segundos.
+const RESPIRO = 4;
+
+// El poder de cada gato, en el orden en que llegan.
+const PODERES = [
+  { nombre: 'Marea', texto: 'atrae las Lumellas y aclara La Luna' },
+  { nombre: 'Enigma', texto: 'detiene los obstáculos un momento' },
+  { nombre: 'Otra vida', texto: 'con la luna llena te revive, una vez' },
+  { nombre: 'Órbita', texto: 'absorbe el próximo golpe' }
+];
+
 // La nave original. No la entrega el ritual.
 const AFELIO = { nombre: 'Afelio', hueso: 'sacro', arcano: 13, sello: '3-11-8' };
 

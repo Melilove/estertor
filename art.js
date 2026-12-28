@@ -98,8 +98,10 @@ const ARTE = (() => {
     } }
   ];
 
-  // Carta XXI. cuantos: gatos ya reunidos (1..4).
-  function hogar(claveNave, cuantos) {
+  const gato = i => `<svg viewBox="0 0 176 196" aria-hidden="true">${GATOS[i].dib()}</svg>`;
+
+  // Carta XXI. cuantos: gatos ya reunidos (1..4). nuevo: el que acaba de llegar.
+  function hogar(claveNave, cuantos, nuevo = -1) {
     let s = `<rect width="200" height="360" rx="14" fill="${noche}"/>`;
     for (let i = 0; i < 60; i++) {
       const x = (i * 73) % 197 + 2, y = (i * 131) % 355 + 3, r = i % 9 ? .8 : 1.6;
@@ -128,7 +130,8 @@ const ARTE = (() => {
     s += A('flota', G(30, 168, 1, parlante(cian), -9)) + A('flota rapido', G(170, 184, 1, parlante(rosa), 10));
     const lugares = [[14, 218], [122, 214], [12, 62], [122, 100]];
     for (let i = 0; i < Math.min(4, Math.max(1, cuantos)); i++) {
-      s += A(['flota', 'flota rapido', 'flota lento', 'flota'][i], G(lugares[i][0], lugares[i][1], .42, GATOS[i].dib()));
+      const dibujo = A(['flota', 'flota rapido', 'flota lento', 'flota'][i], G(lugares[i][0], lugares[i][1], .42, GATOS[i].dib()));
+      s += i === nuevo ? A('llega', dibujo) : dibujo;
     }
     s += A('flota rapido', G(79, 232, .42, hueso(claveNave, hondo, crema, noche, oro)));
     for (let y = 30; y < 345; y += 13) [10, 190].forEach(x => s += E(x, y, 5, 4.2, hondo, cian, .9) + E(x, y, 1.5, 1.5, noche));
@@ -136,5 +139,5 @@ const ARTE = (() => {
     return `<svg viewBox="0 0 200 360" role="img" aria-label="Bellisimalandia">${s}</svg>`;
   }
 
-  return { musa, nave, fenix, hogar, gatos: GATOS };
+  return { musa, nave, fenix, hogar, gato, gatos: GATOS };
 })();

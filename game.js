@@ -1,6 +1,10 @@
 // El viaje: la nave-hueso sube por el conducto, de Il Matto (0) a Il Mondo (XXI).
 const VIAJE = (() => {
-  const W = 360, SEG_ETAPA = 8, RADIO = 13;
+  const W = 360, SEG_ETAPA = 8, FINAL = 21, RADIO = 13;
+  // La vida es el Estertor, de 0 a 100: cada uno de los 4 latidos vale 25.
+  const GOLPE = 25, BAJA = 1.5, LUZ = 15, LLENA = 8;
+  // AVISO queda bajo 75 porque la recuperación lenta deja el tercer golpe en unos 65.
+  const AVISO = 60, REVIVE = 75;
   const lienzo = document.getElementById('viaje');
   const g = lienzo.getContext('2d');
   let H = 700, pal = PALETAS.visceral, cbs = {}, clave = 'sacro', figura;
@@ -27,9 +31,15 @@ const VIAJE = (() => {
     if (e) pintar();
   }
 
-  function nuevo(etapaInicial) {
-    return { t: 0, reloj: etapaInicial * SEG_ETAPA, etapa: -1, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
-      inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: etapaInicial >= 13, otra: 5 };
+  // viaje: lo que se conserva al renacer (luna y poderes ya usados).
+  function nuevo(o) {
+    const etapa = o.etapa || 0, v = o.viaje || {};
+    return { t: 0, reloj: etapa * SEG_ETAPA, etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
+      inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: etapa >= 13, otra: 5,
+      nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0,
+      luna: v.luna || 0, sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
+      marea: 0, chispa: 0, enigma: 0, orbita: false, ronroneo: 0, destello: 0, latir: 0, cartel: 0,
+      guia: o.guiar ? 0 : 3, visto: {} };
   }
 
   // ---------- Obstáculos ----------
@@ -42,6 +52,7 @@ const VIAJE = (() => {
     if (tipo === 'resto') o.x = azar(90, 270);
     return o;
   }
+  const lumella = () => ({ tipo: 'lumella', y: -20, t: 0, x: azar(100, 260) });
 
   function elegir() {
     const n = e.etapa, bolsa = ['costillas', 'costillas'];
@@ -97,10 +108,21 @@ const VIAJE = (() => {
   // ---------- Avance ----------
   function susurrar(italiano, espanol) { cbs.susurro && cbs.susurro(italiano, espanol); }
 
+  // Avisa a la pantalla solo cuando cambian los respiri o la luna.
+  function informar() {
+    const respiri = Math.ceil((FINAL * SEG_ETAPA - e.reloj) / RESPIRO);
+    if (respiri !== e.visto.respiri) { e.visto.respiri = respiri; cbs.alRespiro && cbs.alRespiro(respiri); }
+    if (e.luna !== e.visto.luna) { e.visto.luna = e.luna; cbs.alLuna && cbs.alLuna(e.luna, e.gatos > 0); }
+  }
+
   function entrarEtapa(n) {
     e.etapa = n;
     cbs.alEtapa && cbs.alEtapa(n);
+    if (PUNTOS.includes(n) && n > e.inicial) {
+      e.cartel = 2.2; SONIDO.efecto('punto'); cbs.punto && cbs.punto(n);
+    }
     if (n === 0) susurrar('Cuorelle, ' + e.nombre, 'late, ' + e.nombre);
+    if (n === 7 && e.cartel) susurrar('La nave recuerda', 'desde aquí renacerás');
     if (n === 13 && !e.piel) {
       e.piel = true; e.fenix = 2.4; e.estertor = 0; e.obs = []; e.falta = 320; e.inmune = 2.4;
       SONIDO.efecto('fenix'); susurrar('Fenira', 'la nave arde y renace');
@@ -110,41 +132,81 @@ const VIAJE = (() => {
     if (n === 18) susurrar('Nottara', 'el conducto se oscurece');
   }
 
-  function dano(cuanto) {
-    if (e.inmune > 0) return;
-    e.estertor = Math.min(100, e.estertor + cuanto);
-    e.inmune = 1.6;
-    SONIDO.efecto('golpe');
-    navigator.vibrate && navigator.vibrate(60);
-    if (e.estertor > 55) susurrar('Velluna nella Nottara', 'algo susurra en el vacío');
+  // La soñadora recibe el golpe en lugar de la nave.
+  function absorber() {
+    e.orbita = false; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora tomó el golpe');
   }
+
+  function dano() {
+    if (e.inmune > 0) return;
+    e.inmune = 1.6;
+    if (e.orbita) return absorber();
+    e.estertor = Math.min(100, e.estertor + GOLPE);
+    e.destello = .45;
+    SONIDO.efecto('golpe');
+    navigator.vibrate && navigator.vibrate(90);
+    if (e.estertor >= AVISO) susurrar('Último latido', 'busca Lumella');
+    else if (e.estertor >= 50) susurrar('Velluna nella Nottara', 'algo susurra en el vacío');
+  }
+
+  // Cada Lumella hace crecer la luna; dormida mientras no haya gatos.
+  function sumarLuna() {
+    if (!e.gatos || e.marea > 0) return;
+    if (e.luna < LLENA) { if (++e.luna < LLENA) return; }
+    else if (++e.sobra < LLENA) return;
+    e.sobra = 0; e.llenas++;
+    if (e.gatos >= 4 && e.llenas >= 3 && !e.roja) {
+      e.roja = true; e.luna = 0; e.estertor = 0; e.ronroneo = 2.4;
+      SONIDO.efecto('ronroneo'); susurrar('Luna rossa', 'los cuatro gatos ronronean juntos');
+    } else {
+      SONIDO.efecto('luna'); susurrar('Luna piena', e.gato === 2 ? 'el fénix vela por ti' : 'toca la luna');
+    }
+  }
+
+  function usarLuna() {
+    if (!corriendo || !e || e.gato === null) return;
+    if (e.luna < LLENA) return susurrar('La luna crece', 'recoge Lumella');
+    if (e.gato === 2) return susurrar('Otra vida', 'el fénix actúa solo');
+    if (e.gato === 3 && e.orbita) return;
+    e.luna = 0; e.sobra = 0;
+    if (e.gato === 0) { e.marea = 6; e.chispa = 0; SONIDO.efecto('marea'); susurrar('Marea', 'las Lumellas vienen a ti'); }
+    else if (e.gato === 1) { e.enigma = 3; SONIDO.efecto('enigma'); susurrar('Enigma', 'todo se detiene'); }
+    else { e.orbita = true; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora te cuida'); }
+    informar();
+  }
+
+  // Tres mensajes, solo en el primer viaje.
+  const GUIA = [[3, 'Arrastra el dedo', 'para mover la nave'], [6.2, 'Cada golpe', 'apaga un latido'], [9.4, 'La Lumella', 'los recupera']];
 
   function avanzar(dt) {
     e.t += dt; e.reloj += dt;
-    const n = Math.min(21, Math.floor(e.reloj / SEG_ETAPA));
+    const n = Math.min(FINAL, Math.floor(e.reloj / SEG_ETAPA));
     if (n !== e.etapa) entrarEtapa(n);
-    if (n >= 21) { parar(); cbs.llegada && cbs.llegada(); return; }
+    if (n >= FINAL) { parar(); cbs.llegada && cbs.llegada(); return; }
 
     const vel = 135 + n * 5;
     e.dist += vel * dt;
-    e.inmune = Math.max(0, e.inmune - dt);
-    e.fenix = Math.max(0, e.fenix - dt);
-    e.estertor = Math.max(0, e.estertor - 2.6 * dt);
+    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo'].forEach(k => e[k] = Math.max(0, e[k] - dt));
+    e.estertor = Math.max(0, e.estertor - BAJA * dt);
     e.x += (e.meta - e.x) * Math.min(1, dt * 18);
     const borde = pared(navY()) + RADIO;
     if (e.x < borde || e.x > W - borde) { e.x = limitar(e.x, borde, W - borde); e.meta = limitar(e.meta, borde, W - borde); }
 
-    e.falta -= vel * dt;
-    if (e.falta <= 0) {
-      e.obs.push(crear(elegir()));
-      e.falta = Math.max(265, 390 - n * 6);
+    const quieto = e.enigma > 0;
+    if (!quieto) {
+      e.falta -= vel * dt;
+      if (e.falta <= 0) {
+        e.obs.push(crear(elegir()));
+        e.falta = Math.max(265, 390 - n * 6);
+      }
     }
     e.luces -= dt;
     if (e.luces <= 0) {
-      e.obs.push({ tipo: 'lumella', y: -20, t: 0, x: azar(100, 260) });
+      e.obs.push(lumella());
       e.luces = n === 17 ? .6 : azar(3.5, 6);
     }
-    if (n >= 18 && !e.mano) {
+    if (e.marea > 0 && (e.chispa -= dt) <= 0) { e.obs.push(lumella()); e.chispa = 1.5; }
+    if (n >= 18 && !e.mano && !quieto) {
       e.otra -= dt;
       if (e.otra <= 0) {
         e.mano = { x: Math.random() < .5 ? 40 : W - 40, y: 60, t: 0, pegada: false };
@@ -153,6 +215,19 @@ const VIAJE = (() => {
     }
 
     for (const o of e.obs) {
+      if (o.tipo === 'lumella') {
+        o.t += dt;
+        if (e.marea > 0) {
+          o.x += (e.x - o.x) * Math.min(1, dt * 3);
+          o.y += (navY() - o.y) * Math.min(1, dt * 2.5);
+        } else o.y += vel * dt;
+        if (Math.hypot(o.x - e.x, o.y - navY()) < 24) {
+          o.fuera = true; e.estertor = Math.max(0, e.estertor - LUZ); SONIDO.efecto('luz');
+          cbs.lumella && cbs.lumella(); sumarLuna();
+        }
+        continue;
+      }
+      if (quieto) continue; // detenidos por la esfinge: no avanzan ni dañan
       o.t += dt;
       o.y += vel * dt * (o.tipo === 'retonos' ? .8 : o.tipo === 'beso' ? .75 : o.tipo === 'resto' ? 1.15 : 1);
       if (o.tipo === 'retonos') o.hijos.forEach(h => h.x += limitar(e.x - h.x, -1, 1) * 24 * dt);
@@ -160,22 +235,20 @@ const VIAJE = (() => {
         if (!o.aviso) { o.aviso = true; SONIDO.efecto('susurro'); }
         if (o.y > H * .2) o.ext = Math.min(W - 2 * pared(o.y) - 100, o.ext + 250 * dt);
       }
-      if (o.tipo === 'lumella') {
-        if (Math.hypot(o.x - e.x, o.y - navY()) < 24) {
-          o.fuera = true; e.estertor = Math.max(0, e.estertor - 25); SONIDO.efecto('luz');
-        }
-      } else if (toca(o)) dano(20);
+      if (toca(o)) dano();
     }
     e.obs = e.obs.filter(o => !o.fuera && o.y < H + 160);
 
     const m = e.mano;
-    if (m) {
+    if (m && !quieto) {
       m.t += dt;
       if (!m.pegada) {
         const dx = e.x - m.x, dy = navY() - m.y, d = Math.hypot(dx, dy) || 1;
         if (m.t < 3.2) { m.x += dx / d * 165 * dt; m.y += dy / d * 165 * dt; } else m.y += 260 * dt;
-        if (d < 24) { m.pegada = true; m.t = 0; sacudida.giros = []; susurrar('Le Carezze', 'sacude el dedo de lado a lado'); }
-        else if (m.y > H + 60) soltarMano();
+        if (d < 24) {
+          if (e.orbita) { absorber(); soltarMano(); }
+          else { m.pegada = true; m.t = 0; sacudida.giros = []; susurrar('Le Carezze', 'sacude el dedo de lado a lado'); }
+        } else if (m.y > H + 60) soltarMano();
       } else {
         m.x = e.x; m.y = navY();
         e.estertor = Math.min(100, e.estertor + 6 * dt);
@@ -184,8 +257,21 @@ const VIAJE = (() => {
       }
     }
 
+    if (e.estertor >= 100) {
+      if (e.gato === 2 && e.luna >= LLENA && !e.revivio) {
+        e.revivio = true; e.luna = 0; e.sobra = 0; e.estertor = REVIVE;
+        e.inmune = 2.4; e.fenix = 2.4; e.obs = []; e.mano = null; e.falta = 320;
+        SONIDO.efecto('fenix'); susurrar('Otra vida', 'el gato fénix te revive');
+      } else { parar(); cbs.caida && cbs.caida(e.etapa); return; }
+    }
+
     SONIDO.peligro(e.estertor / 100);
-    if (e.estertor >= 100) { parar(); cbs.caida && cbs.caida(e.etapa); }
+    if (e.estertor >= AVISO && (e.latir -= dt) <= 0) { e.latir = .9; SONIDO.efecto('ultimo'); }
+    if (e.guia < GUIA.length && e.t >= GUIA[e.guia][0]) {
+      susurrar(GUIA[e.guia][1], GUIA[e.guia][2]);
+      if (++e.guia === GUIA.length) cbs.guiaLista && cbs.guiaLista();
+    }
+    informar();
   }
 
   function soltarMano() { e.mano = null; e.otra = azar(6, 10); }
@@ -272,7 +358,7 @@ const VIAJE = (() => {
       o.hijos.forEach((h, i) => {
         const y = o.y + h.y;
         for (let k = 5; k > 0; k--) ovalo(h.x + Math.sin(o.t * 6 + k + i) * 3, y - k * 5, 4.6 - k * .6, 4.6 - k * .6, pal.c2, pal.c3, .6);
-        g.globalAlpha = .88; ovalo(h.x, y, 10, 9, pal.c3, pal.c2, 1.4); g.globalAlpha = 1;
+        ovalo(h.x, y, 10, 9, pal.c3, pal.c2, 1.4);
         g.beginPath(); g.arc(h.x - 4, y + 1, 2.4, 0, 3.14); g.moveTo(h.x + 6.4, y + 1); g.arc(h.x + 4, y + 1, 2.4, 0, 3.14); trazo(pal.c1, 1);
       });
     } else if (o.tipo === 'beso') {
@@ -298,7 +384,8 @@ const VIAJE = (() => {
     const piel = e.piel ? '#ffd166' : pal.c3;
     if (e.inmune > 0 && !e.fenix && Math.floor(e.t * 12) % 2) g.globalAlpha = .4;
     g.save(); g.translate(x, y); g.scale(k, k); g.translate(-50, -52);
-    g.fillStyle = pal.c1; g.fill(figura); trazo(piel, 3.4); g.stroke(figura);
+    g.fillStyle = pal.c1; g.fill(figura);
+    g.strokeStyle = piel; g.lineWidth = 3.4; g.lineJoin = 'round'; g.stroke(figura);
     h.huecos.forEach(q => ovalo(q[0], q[1], q[2], q[3], pal.b, piel, 1.6));
     g.restore();
     const luzX = x + (h.luz[0] - 50) * k, luzY = y + (h.luz[1] - 52) * k, p = Math.sin(e.t * 5);
@@ -306,6 +393,16 @@ const VIAJE = (() => {
     ovalo(luzX, luzY, 6.5 + p, 8.5 + p, null, piel, 1);
     ovalo(luzX, luzY, 30, 34, null, pal.c2, .8);
     g.globalAlpha = 1;
+  }
+
+  // La soñadora gira alrededor de la nave.
+  function orbita() {
+    if (!e.orbita) return;
+    const a = e.t * 2.6, x = e.x + Math.cos(a) * 36, y = navY() + Math.sin(a) * 18;
+    ovalo(e.x, navY(), 36, 18, null, '#ffd166', .8);
+    [-1, 1].forEach(d => { linea([[x + d * 7, y - 2], [x + d * 7, y - 12], [x + d * 1, y - 7]]); g.closePath(); g.fillStyle = '#ffd166'; g.fill(); });
+    ovalo(x, y, 8, 7, '#2a1b47', '#ffd166', 1.4);
+    ovalo(x - 3, y, 1.3, 1.8, '#4fe0d0'); ovalo(x + 3, y, 1.3, 1.8, '#4fe0d0');
   }
 
   function manoDibujo() {
@@ -327,7 +424,7 @@ const VIAJE = (() => {
 
   function estertor() {
     const n = e.estertor / 100;
-    const alto = 34 + n * n * 30 + n * 130, resp = 1 + Math.sin(e.t * (2 + n * 5)) * .08;
+    const alto = 34 + n * n * 30 + n * 130 + e.destello * 90, resp = 1 + Math.sin(e.t * (2 + n * 5)) * .08;
     const techo = H - alto * resp;
     g.beginPath(); g.moveTo(0, H); g.lineTo(0, H - alto * .35);
     g.quadraticCurveTo(W / 2, techo - alto * .45, W, H - alto * .35); g.lineTo(W, H); g.closePath();
@@ -342,17 +439,71 @@ const VIAJE = (() => {
     });
   }
 
+  // Destello rojo al recibir un golpe y aviso constante en el último latido.
+  function bordes() {
+    const a = e.destello > 0 ? e.destello / .45 * .75 : e.estertor >= AVISO ? .26 + .14 * Math.sin(e.t * 5) : 0;
+    if (!a) return;
+    const luz = g.createRadialGradient(W / 2, H / 2, H * .24, W / 2, H / 2, H * .62);
+    luz.addColorStop(0, 'rgba(212,43,60,0)'); luz.addColorStop(1, 'rgba(212,43,60,' + a.toFixed(3) + ')');
+    g.fillStyle = luz; g.fillRect(0, 0, W, H);
+  }
+
+  // Los 4 latidos: una línea de pulso arriba a la izquierda.
+  function latidos() {
+    const x = 12, y = 28, paso = 21, vida = 1 - e.estertor / 100;
+    const pulso = () => {
+      g.beginPath(); g.moveTo(x, y);
+      for (let i = 0; i < 4; i++) {
+        const a = x + i * paso;
+        g.lineTo(a + 5, y); g.lineTo(a + 8, y - 10); g.lineTo(a + 12, y + 10); g.lineTo(a + 15, y); g.lineTo(a + paso, y);
+      }
+    };
+    g.globalAlpha = .72; g.fillStyle = pal.b; g.fillRect(x - 6, y - 16, paso * 4 + 12, 32);
+    g.globalAlpha = .45; pulso(); trazo(pal.c2, 2.6); g.globalAlpha = 1;
+    g.save(); g.beginPath(); g.rect(x - 3, y - 16, Math.max(0, paso * 4 * vida + 3), 32); g.clip();
+    pulso(); trazo(e.estertor >= AVISO && Math.floor(e.t * 4) % 2 ? '#d42b3c' : pal.c3, 2.6);
+    g.restore();
+  }
+
+  function cartel() {
+    if (!e.cartel) return;
+    g.globalAlpha = Math.min(1, e.cartel * 2);
+    const r = (2.2 - e.cartel) * 110;
+    ovalo(e.x, navY(), r, r, null, '#ffd166', 2);
+    g.fillStyle = pal.c1; g.fillRect(W / 2 - 96, H * .34, 192, 42);
+    g.strokeStyle = pal.c3; g.lineWidth = 1; g.strokeRect(W / 2 - 96, H * .34, 192, 42);
+    g.fillStyle = '#fff3ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '17px "Share Tech Mono", monospace';
+    g.fillText('punto guardado', W / 2, H * .34 + 21);
+    g.globalAlpha = 1;
+  }
+
+  function anillos(cuanto, color) {
+    g.globalAlpha = Math.min(1, cuanto);
+    for (let i = 0; i < 4; i++) {
+      const r = ((e.t * 90 + i * 45) % 180) + 20;
+      ovalo(e.x, navY(), r, r, null, color, 1.6);
+    }
+    g.globalAlpha = 1;
+  }
+
   function pintar() {
     fondo();
     paredes();
-    e.obs.forEach(obstaculo);
-    if (e.etapa === 18) {
+    e.obs.forEach(o => {
+      if (e.enigma > 0 && o.tipo !== 'lumella') g.globalAlpha = .45;
+      obstaculo(o); g.globalAlpha = 1;
+    });
+    if (e.etapa === 18 && !e.marea) {
       const luz = g.createRadialGradient(e.x, navY(), 70, e.x, navY(), 300);
       luz.addColorStop(0, 'rgba(0,0,0,0)'); luz.addColorStop(1, 'rgba(0,0,0,.93)');
       g.fillStyle = luz; g.fillRect(0, 0, W, H);
     }
     estertor();
+    if (e.marea > 0) anillos(e.marea, '#4fe0d0');
+    if (e.ronroneo > 0) anillos(e.ronroneo, '#ff5fa8');
     nave();
+    orbita();
     manoDibujo();
     if (e.fenix > 0) {
       const a = e.fenix / 2.4, r = (1 - a) * 260 + 20;
@@ -364,11 +515,15 @@ const VIAJE = (() => {
       }
       g.globalAlpha = 1;
     }
+    bordes();
+    latidos();
+    cartel();
   }
 
   function ciclo(ahora) {
     if (!corriendo) return;
-    const dt = Math.min(.04, (ahora - antes) / 1000 || 0);
+    // Nunca negativo: la hora del cuadro puede venir unos milisegundos antes que la de seguir().
+    const dt = Math.max(0, Math.min(.04, (ahora - antes) / 1000 || 0));
     antes = ahora;
     avanzar(dt);
     if (e) pintar();
@@ -402,6 +557,7 @@ const VIAJE = (() => {
   ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, soltarDedo));
   addEventListener('keydown', ev => {
     if (!corriendo) return;
+    if (ev.key === ' ') { ev.preventDefault(); return usarLuna(); }
     const dir = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0;
     if (!dir) return;
     e.meta = limitar(e.meta + dir * 26, 10, W - 10);
@@ -413,13 +569,20 @@ const VIAJE = (() => {
     empezar(opciones) {
       parar(); dedo = null;
       clave = opciones.hueso; figura = new Path2D(HUESOS[clave].d); cbs = opciones;
-      e = nuevo(opciones.etapa || 0); e.nombre = opciones.nombre;
-      medir(); SONIDO.modo('juego'); seguir();
+      e = nuevo(opciones);
+      medir(); SONIDO.modo('juego'); informar(); seguir();
     },
     pausar: parar,
     seguir,
+    usarLuna,
     terminar() { parar(); e = null; g.clearRect(0, 0, W, H); },
     color(p) { pal = p; if (e && !corriendo) pintar(); },
-    etapa: () => e ? e.etapa : 0
+    etapa: () => e ? e.etapa : 0,
+    estado: () => e && { luna: e.luna, sobra: e.sobra, llenas: e.llenas, roja: e.roja, revivio: e.revivio },
+    radar: () => e && {
+      etapa: Math.max(0, e.etapa), segundos: Math.max(0, Math.ceil(FINAL * SEG_ETAPA - e.reloj)),
+      respiri: Math.max(0, Math.ceil((FINAL * SEG_ETAPA - e.reloj) / RESPIRO)),
+      estertor: e.estertor, latidos: e.estertor >= AVISO ? 1 : Math.ceil((100 - e.estertor) / 25), luna: e.luna, llena: LLENA
+    }
   };
 })();
