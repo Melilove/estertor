@@ -1,0 +1,119 @@
+// Sonido generado en el momento: respiración, latido y techno. Sin archivos ni canciones ajenas.
+const SONIDO = (() => {
+  let ctx, salida, dist, ruido, eco, reloj;
+  let modo = 'menu', peligro = 0, suave = 0, paso = 0, prox = 0, activo = true;
+
+  function preparar() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    salida = ctx.createGain(); salida.gain.value = activo ? .8 : 0; salida.connect(comp);
+    dist = ctx.createWaveShaper();
+    const curva = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) curva[i] = Math.tanh((i / 512 - 1) * 2);
+    dist.curve = curva; dist.connect(salida);
+    eco = ctx.createDelay(1); eco.delayTime.value = .38;
+    const vuelta = ctx.createGain(); vuelta.gain.value = .4;
+    eco.connect(vuelta); vuelta.connect(eco); eco.connect(salida);
+    ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = ruido.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    prox = ctx.currentTime + .05;
+    reloj = setInterval(secuencia, 25);
+  }
+
+  function env(t, pico, dur, destino = salida, ataque = .004) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(pico, .0002), t + ataque);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    g.connect(destino);
+    return g;
+  }
+  function osc(tipo, f, t, dur, destino) {
+    const o = ctx.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f, t);
+    o.connect(destino); o.start(t); o.stop(t + dur + .05); return o;
+  }
+  function filtro(tipo, f, q, destino) {
+    const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = f; b.Q.value = q; b.connect(destino); return b;
+  }
+  function soplo(t, dur, destino) {
+    const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = true; s.connect(destino); s.start(t); s.stop(t + dur + .05);
+  }
+  const respiro = (t, dur, f, p) => soplo(t, dur, filtro('bandpass', f, 1.4, env(t, p, dur, salida, dur * .45)));
+  const latido = (t, p) => osc('triangle', 80, t, .2, env(t, p, .2));
+  function bombo(t, p) {
+    const o = osc('sine', 140, t, .36, env(t, p, .36, dist));
+    o.frequency.exponentialRampToValueAtTime(44, t + .12);
+  }
+  const plato = (t, p, dur) => soplo(t, dur, filtro('highpass', 8000, .7, env(t, p, dur)));
+  function acido(t, f, sd, abre, vol) {
+    const b = filtro('lowpass', 200, 14, env(t, vol, sd * 1.6, dist));
+    b.frequency.setValueAtTime(220, t);
+    b.frequency.exponentialRampToValueAtTime(abre, t + .02);
+    b.frequency.exponentialRampToValueAtTime(180, t + sd * 1.4);
+    osc('sawtooth', f, t, sd * 1.6, b);
+  }
+  function nota(t, f, vol) {
+    const g = env(t, vol, .5); g.connect(eco); osc('triangle', f, t, .5, g);
+  }
+  function colchon(t, dur, vol) {
+    [220, 261.6, 329.6].forEach(f => osc('sawtooth', f * 1.003, t, dur, filtro('lowpass', 900, 1, env(t, vol, dur, salida, dur * .5))));
+  }
+
+  function secuencia() {
+    if (!ctx || ctx.state !== 'running') return;
+    if (prox < ctx.currentTime) prox = ctx.currentTime + .03;
+    while (prox < ctx.currentTime + .12) {
+      suave += (peligro - suave) * .05;
+      const n = modo === 'juego' ? suave : 0;
+      const bpm = modo === 'juego' ? 112 + 12 * n : modo === 'hogar' ? 100 : 66;
+      const sd = 60 / bpm / 4, s = paso % 16, t = prox;
+      if (s === 0 && modo !== 'hogar') respiro(t, sd * 6, 800, .12 + n * .2);
+      if (s === 8 && modo !== 'hogar') respiro(t, sd * 7, 500, .16 + n * .25);
+      if (modo === 'menu') {
+        if (s === 0 || s === 8) { latido(t, .5); latido(t + sd * .8, .34); }
+      } else if (modo === 'juego') {
+        if (s % 4 === 0) bombo(t, .55 + n * .2);
+        if (s % 4 === 2) plato(t, .1 + n * .06, .07);
+        const linea = [55,0,0,55,0,0,65.4,0,55,0,0,55,0,82.4,0,0][s];
+        if (linea) acido(t, linea, sd, 420 + n * 1500 + Math.sin(paso / 24) * 200, .06 + n * .1);
+        if (n < .85) {
+          const claro = 1 - n;
+          if (paso % 32 === 0) colchon(t, sd * 30, .024 * claro + .001);
+          const a = [440,0,0,659.3,0,0,523.3,0,0,0,880,0,0,0,659.3,0][s];
+          if (a) nota(t, a, .085 * claro + .001);
+        }
+        if (n > .6 && (s === 4 || s === 12)) soplo(t, .12, filtro('bandpass', 1800, 1, env(t, .16, .12)));
+      } else {
+        if (s % 4 === 0) bombo(t, .3);
+        if (s % 4 === 2) plato(t, .06, .06);
+        if (paso % 32 === 0) colchon(t, sd * 30, .03);
+        const a = [523.3,0,659.3,0,784,0,659.3,0,880,0,784,0,659.3,0,587.3,0][s];
+        if (a) nota(t, a, .08);
+      }
+      paso++; prox += sd;
+    }
+  }
+
+  function efecto(tipo) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (tipo === 'susurro') { respiro(t, .9, 3200, .14); respiro(t + .25, .7, 2400, .1); }
+    else if (tipo === 'golpe') { bombo(t, .9); soplo(t, .25, filtro('bandpass', 1200, 4, env(t, .3, .25))); }
+    else if (tipo === 'luz') [880, 1318.5, 1760].forEach((f, i) => nota(t + i * .06, f, .1));
+    else if (tipo === 'fenix') [220, 330, 440, 660, 880].forEach((f, i) => nota(t + i * .11, f, .14));
+    else if (tipo === 'mano') soplo(t, .4, filtro('bandpass', 600, 8, env(t, .35, .4)));
+  }
+
+  return {
+    iniciar() { preparar(); if (ctx && ctx.state === 'suspended') ctx.resume(); },
+    modo(m) { modo = m; paso = 0; if (m !== 'juego') { peligro = 0; suave = 0; } },
+    peligro(x) { peligro = Math.max(0, Math.min(1, x)); },
+    activar(si) { activo = si; if (salida) salida.gain.value = si ? .8 : 0; },
+    pausar() { if (ctx) ctx.suspend(); },
+    efecto
+  };
+})();

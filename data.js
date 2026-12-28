@@ -1,0 +1,99 @@
+// Datos del mundo de Estertor: colores, arcanos, huesos, ritual y nombres.
+const PALETAS = {
+  visceral: { nombre: 'Visceral', b: '#100709', c1: '#4a121c', c2: '#a3303f', c3: '#e0c2ba' },
+  abismo:   { nombre: 'Abismo verde', b: '#06100e', c1: '#12362f', c2: '#2f7a63', c3: '#b9e6c9' }
+};
+
+const ARCANOS = [
+  ['0', 'Il Matto'], ['I', 'Il Bagatto'], ['II', 'La Papessa'], ['III', "L'Imperatrice"],
+  ['IV', "L'Imperatore"], ['V', 'Il Papa'], ['VI', 'Gli Amanti'], ['VII', 'Il Carro'],
+  ['VIII', 'La Forza'], ['IX', "L'Eremita"], ['X', 'La Ruota'], ['XI', 'La Giustizia'],
+  ['XII', "L'Appeso"], ['XIII', 'La Morte'], ['XIV', 'La Temperanza'], ['XV', 'Il Diavolo'],
+  ['XVI', 'La Torre'], ['XVII', 'La Stella'], ['XVIII', 'La Luna'], ['XIX', 'Il Sole'],
+  ['XX', 'Il Giudizio'], ['XXI', 'Il Mondo']
+];
+const arcano = n => ARCANOS[n][0] + ' · ' + ARCANOS[n][1];
+
+// Cada hueso se dibuja en una caja de 100 x 100, igual en SVG y en canvas.
+const HUESOS = {
+  sacro: {
+    nombre: 'Sacro',
+    d: 'M50 10C55 13 56 20 58 30C62 44 65 54 71 62C81 63 90 70 93 83C85 83 77 80 71 85C66 95 58 89 50 93C42 89 34 95 29 85C23 80 15 83 7 83C10 70 19 63 29 62C35 54 38 44 42 30C44 20 45 13 50 10Z',
+    huecos: [[45,34,1.3,2],[55,34,1.3,2],[43,47,1.7,2.6],[57,47,1.7,2.6],[40,61,2.2,3.2],[60,61,2.2,3.2],[37,76,2.6,3.6],[63,76,2.6,3.6]],
+    luz: [50,52]
+  },
+  esfenoides: {
+    nombre: 'Esfenoides',
+    d: 'M42 45C46 40 54 40 58 45C60 54 58 62 55 66L45 66C42 62 40 54 42 45ZM50 42C60 34 76 30 95 34C82 38 70 43 59 50L50 50ZM50 42L50 50L41 50C30 43 18 38 5 34C24 30 40 34 50 42ZM57 52C68 52 80 42 96 44C97 60 87 74 74 77C70 70 63 66 56 63ZM43 52L44 63C37 66 30 70 26 77C13 74 3 60 4 44C20 42 32 52 43 52ZM53 64C60 70 63 84 68 96C62 93 60 91 58 86C55 91 54 93 53 98C50 87 50 74 53 64ZM47 64C50 74 50 87 47 98C46 93 45 91 42 86C40 91 38 93 32 96C37 84 40 70 47 64Z',
+    huecos: [[39,57,2,1.4],[61,57,2,1.4]],
+    luz: [50,53]
+  },
+  atlas: {
+    nombre: 'Atlas',
+    d: 'M50 18C70 18 80 30 82 42L96 46C98 56 92 62 82 60C78 76 66 82 50 82C34 82 22 76 18 60C8 62 2 56 4 46L18 42C20 30 30 18 50 18Z',
+    huecos: [[50,50,16,18],[12,51,3,3],[88,51,3,3]],
+    luz: [50,50]
+  },
+  clavicula: {
+    nombre: 'Clavícula',
+    d: 'M6 58C10 44 22 36 35 43C47 50 54 58 67 52C77 48 81 38 92 36C99 39 99 52 92 56C85 60 82 68 70 72C54 78 43 68 32 62C24 58 19 62 15 68C8 70 4 65 6 58Z',
+    huecos: [[13,59,2,3],[90,46,3,2]],
+    luz: [50,60]
+  },
+  escapula: {
+    nombre: 'Escápula',
+    d: 'M14 20C36 14 62 16 84 10C93 12 95 22 88 27L74 33C70 54 59 76 47 93C43 97 37 95 35 89C29 66 21 44 12 28C10 23 11 21 14 20Z',
+    huecos: [[80,21,4,3]],
+    luz: [46,46]
+  },
+  hioides: {
+    nombre: 'Hioides',
+    d: 'M14 20C19 18 23 21 25 28C28 46 33 55 37 58L34 42C36 37 41 37 43 42L44 61C48 63 52 63 56 61L57 42C59 37 64 37 66 42L63 58C67 55 72 46 75 28C77 21 81 18 86 20C91 25 89 34 87 41C81 68 70 82 50 82C30 82 19 68 13 41C11 34 9 25 14 20Z',
+    huecos: [],
+    luz: [50,72]
+  },
+  esternon: {
+    nombre: 'Esternón',
+    d: 'M34 8C42 4 58 4 66 8C70 16 66 24 60 28C62 44 60 60 58 72C56 78 54 80 54 86L50 97L46 86C46 80 44 78 42 72C40 60 38 44 40 28C34 24 30 16 34 8Z',
+    huecos: [[40,13,2,2],[60,13,2,2]],
+    luz: [50,46]
+  }
+};
+
+const RITUAL = [
+  { p: 'Algo respira detrás del mamparo. ¿Qué haces?', r: ['Me acerco', 'Me escondo', 'Contengo el aliento'] },
+  { p: 'Una puerta roja se entreabre. ¿Qué escuchas al otro lado?', r: ['Un bajo lejano', 'Un ronroneo', 'Mi nombre'] },
+  { p: 'La luna pide algo a cambio. ¿Qué le entregas?', r: ['Un recuerdo', 'Un latido', 'Un secreto'] }
+];
+
+// La nave original. No la entrega el ritual.
+const AFELIO = { nombre: 'Afelio', hueso: 'sacro', arcano: 13, sello: '3-11-8' };
+
+function mezcla(texto) {
+  let h = 2166136261;
+  for (const c of texto) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+// respuestas: tres índices 0..2. huella: puntos [x, y] del dedo.
+function bautizar(respuestas, huella, semilla) {
+  const combo = respuestas[0] * 9 + respuestas[1] * 3 + respuestas[2];
+  const inicio = ['Ny','Mor','Ve','Ca','Lu','Um','Si','Er','Ys','Ne','Va','Or','Il','Fe'];
+  const medio = ['xa','ta','sa','li','ne','va','ro','mi','do','la'];
+  const fin = ['ra','ja','na','ria','lle','sca','the','nia','ssa','ve'];
+  let largo = 0, giros = 0;
+  for (let i = 2; i < huella.length; i++) {
+    const [ax, ay] = huella[i - 2], [bx, by] = huella[i - 1], [cx, cy] = huella[i];
+    largo += Math.hypot(cx - bx, cy - by);
+    if ((bx - ax) * (cx - bx) + (by - ay) * (cy - by) < 0) giros++;
+  }
+  const h = mezcla(huella.map(p => p.map(Math.round).join(',')).join(';') + '|' + semilla);
+  const huesos = Object.keys(HUESOS).filter(k => k !== AFELIO.hueso);
+  const arcanos = ARCANOS.map((_, i) => i).filter(i => i !== 13 && i !== 21);
+  return {
+    nombre: inicio[combo % inicio.length] + medio[h % medio.length] + fin[(h >>> 8) % fin.length],
+    hueso: huesos[combo % huesos.length],
+    arcano: arcanos[(combo * 7 + 3) % arcanos.length],
+    sello: [1 + Math.round(largo) % 22, 1 + (giros + huella.length) % 22, 1 + (h >>> 16) % 9].join('-')
+  };
+}
