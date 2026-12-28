@@ -2,7 +2,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const LLAVE = 'estertor.v1';
-  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  // Este computador o la red de la casa: ahí se permite saltar etapas para probar.
+  const local = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname);
   let datos = { nave: null, color: 'visceral', sonido: true, llegadas: 0, portal: false };
   try { Object.assign(datos, JSON.parse(localStorage.getItem(LLAVE)) || {}); } catch {}
   const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(datos)); } catch {} };

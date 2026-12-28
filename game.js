@@ -63,7 +63,8 @@ const VIAJE = (() => {
   const curva = (p, t) => [0, 1].map(k => (1 - t) * (1 - t) * p[0][k] + 2 * (1 - t) * t * p[1][k] + t * t * p[2][k]);
   const hueco = o => e.etapa >= 12 ? 112 : 130;
   const centroVertebras = o => W / 2 + Math.sin(o.t * 1.3 + o.fase) * 68;
-  const aberturaMandibula = o => 14 + 150 * Math.pow(.5 + .5 * Math.sin(o.t * 2.7 + o.fase), 1.4);
+  // Aun cerrada deja pasar a una nave bien centrada.
+  const aberturaMandibula = o => 50 + 114 * Math.pow(.5 + .5 * Math.sin(o.t * 2.7 + o.fase), 1.4);
   const cabezaBeso = o => {
     const borde = pared(o.y);
     return o.lado < 0 ? borde + 14 + o.ext : W - borde - 14 - o.ext;
@@ -383,6 +384,7 @@ const VIAJE = (() => {
 
   // ---------- Dedo ----------
   lienzo.addEventListener('pointerdown', ev => {
+    if (dedo !== null) return; // manda el primer dedo; los demás se ignoran
     dedo = ev.pointerId; ultimoX = sacudida.desde = ev.clientX; sacudida.dir = 0;
     try { lienzo.setPointerCapture(ev.pointerId); } catch {}
   });
@@ -396,7 +398,8 @@ const VIAJE = (() => {
       sacudida.dir = dir; sacudida.desde = ev.clientX;
     }
   });
-  ['pointerup', 'pointercancel'].forEach(t => lienzo.addEventListener(t, () => dedo = null));
+  const soltarDedo = ev => { if (ev.pointerId === dedo) dedo = null; };
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, soltarDedo));
   addEventListener('keydown', ev => {
     if (!corriendo) return;
     const dir = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0;
@@ -408,7 +411,7 @@ const VIAJE = (() => {
 
   return {
     empezar(opciones) {
-      parar();
+      parar(); dedo = null;
       clave = opciones.hueso; figura = new Path2D(HUESOS[clave].d); cbs = opciones;
       e = nuevo(opciones.etapa || 0); e.nombre = opciones.nombre;
       medir(); SONIDO.modo('juego'); seguir();

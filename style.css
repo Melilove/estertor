@@ -38,7 +38,10 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 .barra i { display: block; height: 100%; width: 0; background: var(--c3); }
 
 #pausar { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; width: 42px; padding: 0; }
-#etapa { font-size: 14px; }
+/* Fondo para que se lean sobre los obstáculos. */
+#pausar, #etapa { background: color-mix(in srgb, var(--b) 72%, transparent); }
+#etapa { font-size: 14px; border-radius: 999px; padding: 4px 12px; }
+#etapa:empty { display: none; }
 #susurro { font-size: 17px; min-height: 40px; transition: opacity .5s; }
 #susurro small { display: block; font-size: 12px; opacity: .8; }
 
