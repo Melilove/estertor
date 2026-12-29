@@ -331,5 +331,22 @@ const ARTE = (() => {
     return `<svg viewBox="0 0 200 360" role="group" aria-label="Bellisimalandia">${s}</svg>`;
   }
 
-  return { musa, nave, fenix, hogar, habitat, gato, carita, poses: POSES.map(p => p[0]), gatos: GATOS };
+  // Las vértebras del borde del inicio y el símbolo que asoma en cada una.
+  const vertebra = () => `<svg viewBox="0 0 150 46" preserveAspectRatio="none" aria-hidden="true">` +
+    F('M0 16H92C96 8 104 8 106 2C114-1 118 8 126 8C140 10 148 16 148 23C148 30 140 36 126 38C118 38 114 47 106 44C104 38 96 38 92 30H0Z', c1, c3, 1.6) +
+    E(122, 23, 15, 15, fondo, c2, 1.6) + '</svg>';
+  const linea = (d, w = 1.8) => P(d, 'currentColor', w);
+  const SIMBOLOS = {
+    // La misma nave del icono de la app.
+    nave: () => `<svg viewBox="0 0 100 100">${F(HUESOS.sacro.d, c1, c3, 6)}${E(50, 52, 6, 9, '#fff3ee')}</svg>`,
+    gatos: () => `<svg viewBox="0 0 24 24">${linea('M5 11L4 3l5 4h6l5-4-1 8c1 6-3 10-7 10S4 17 5 11zM8 13h2M14 13h2M11 16l1 1 1-1M2 15l4 1M22 15l-4 1', 1.6)}</svg>`,
+    puerta: () => `<svg viewBox="0 0 24 24">${F('M5 22V10q7-12 14 0v12z', '#fff1c9')}${F('M5 22V10q2-4 7-6v18z', '#d42b3c')}${P('M5 22V10q7-12 14 0v12z', '#ff5fa8', 1.6)}</svg>`,
+    // Los dos colores: visceral y abismo verde.
+    color: () => `<svg viewBox="0 0 24 24">${F('M12 2a10 10 0 0 0 0 20z', '#a3303f')}${F('M12 2a10 10 0 0 1 0 20z', '#2f7a63')}${E(12, 12, 10, 10, 'none', '#f6e7f2', 1.4)}</svg>`,
+    sonido: () => `<svg viewBox="0 0 24 24">${E(6, 12, 2.2, 2.2, 'currentColor')}${linea('M11 8q3 4 0 8M15 5q5 7 0 14M19 3q6 9 0 18')}</svg>`,
+    instalar: () => `<svg viewBox="0 0 24 24">${linea('M12 3v12M7 10l5 5 5-5M4 17v4h16v-4')}</svg>`
+  };
+  const simbolo = nombre => SIMBOLOS[nombre]();
+
+  return { musa, nave, fenix, hogar, habitat, gato, carita, vertebra, simbolo, poses: POSES.map(p => p[0]), gatos: GATOS };
 })();

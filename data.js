@@ -72,6 +72,24 @@ const PUNTOS = [7, 13, 18];
 // Lo que falta para llegar se cuenta en respiri: una respiración de 4 segundos.
 const RESPIRO = 4;
 
+// La historia que sube al empezar. Fenira es el ser que representa a la fundadora.
+const HISTORIA = [
+  'Hay una puerta roja que casi nadie ve.\nDetrás, alguien ronronea.',
+  'Antes de todos los mapas hubo un lugar tan tierno que nadie lo nombraba sin sonreír: Bellisimalandia.',
+  'Una noche la luna se apagó y sus gatitos se perdieron en el vacío.',
+  'Entre las estrellas respira una criatura que guarda un camino dentro del cuerpo. Su nombre es Estertor.',
+  'La primera en recorrer ese camino ardió, y volvió. Su nombre es Fenira.',
+  'Si caes, llámala:\nTornami, Fenira.',
+  'Ahora la puerta se abre para ti.\nVas a arder. Vas a volver.'
+];
+
+// Las frases de Fenira para quien juega: toca una al azar cada vez que se entra.
+const FRASES = [
+  { it: ['Bellisima la tua anima,', 'bellisimo il tuo essere'], es: 'bellísima es tu alma, bellísimo es tu ser' },
+  { it: ['Arde e torna'], es: 'arde y vuelve' },
+  { it: ['Che la luna ti ronroni'], es: 'que la luna te ronronee' }
+];
+
 // El poder de cada gato, en el orden en que llegan.
 const PODERES = [
   { nombre: 'Marea', texto: 'atrae las Lumellas y aclara La Luna' },

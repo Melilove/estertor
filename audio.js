@@ -139,6 +139,7 @@ const SONIDO = (() => {
     else if (tipo === 'fenix') [220, 330, 440, 660, 880].forEach((f, i) => nota(t + i * .11, f, .14));
     else if (tipo === 'mano') soplo(t, .4, filtro('bandpass', 600, 8, env(t, .35, .4)));
     else if (tipo === 'dormir') [784, 523.3].forEach((f, i) => nota(t + i * .08, f, .07));
+    else if (tipo === 'onda') [392, 587.3].forEach((f, i) => nota(t + i * .04, f, .06));
     else if (tipo === 'ultimo') { latido(t, .7); latido(t + .18, .45); }
     else if (tipo === 'punto') [659.3, 987.8, 1318.5].forEach((f, i) => nota(t + i * .16, f, .16));
     else if (tipo === 'luna') [523.3, 784].forEach((f, i) => nota(t + i * .1, f, .13));

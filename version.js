@@ -1,2 +1,2 @@
 // Única fuente de la versión: la usan la pantalla y el modo sin conexión.
-self.ESTERTOR_VERSION = '0.4.0';
+self.ESTERTOR_VERSION = '0.5.0';

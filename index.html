@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Estertor</title>
   <meta name="theme-color" content="#100709">
+  <meta name="color-scheme" content="dark">
+  <style>html, body { background: #100709; }</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap">
@@ -14,25 +16,39 @@
   <main id="app">
     <canvas id="viaje" aria-label="El viaje por la nave"></canvas>
 
-    <section id="inicio" class="pantalla">
+    <section id="escena" class="pantalla" role="button" tabindex="0" aria-label="Toca para seguir" hidden>
+      <canvas id="telon"></canvas>
+    </section>
+
+    <section id="historia" class="pantalla" tabindex="0" hidden>
+      <div id="his-luz"></div>
+      <p id="his-texto" aria-live="polite"></p>
+      <svg id="his-pulso" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+        <polyline fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <button id="his-saltar">saltar</button>
+    </section>
+
+    <section id="inicio" class="pantalla" hidden>
       <div id="nueva" role="status" hidden>
         <span id="nueva-texto">Hay una versión nueva</span>
         <button id="actualizar">actualizar</button>
       </div>
-      <h1>ESTERTOR</h1>
+      <h1 id="titulo" role="button" tabindex="0" aria-label="ESTERTOR: leer la historia">ESTERTOR</h1>
       <p id="ini-nave" class="sub"></p>
       <div id="ini-musa" class="arte"></div>
       <div id="ini-ficha" class="ficha" hidden></div>
       <button id="despertar" class="principal">despertar</button>
-      <button id="ini-puerta" class="roja" hidden>la puerta roja</button>
-      <div class="fila">
-        <button data-accion="color"></button>
-        <button data-accion="sonido"></button>
-        <button id="mi-nave" hidden>mi nave</button>
-        <button id="mis-gatos" hidden>mis gatos</button>
-        <button id="instalar" hidden>instalar app</button>
-      </div>
       <p class="firma"><span id="firma"></span></p>
+      <!-- Las vértebras del borde: un toque las asoma, otro entra. -->
+      <div id="huesos">
+        <button id="mi-nave" class="vertebra izq" style="--y:24%" data-icono="nave" hidden><span class="tx">mi nave</span></button>
+        <button id="mis-gatos" class="vertebra izq" style="--y:37%" data-icono="gatos" hidden><span class="tx">mis gatos</span></button>
+        <button id="ini-puerta" class="vertebra izq" style="--y:50%" data-icono="puerta" hidden><span class="tx">puerta roja</span></button>
+        <button data-accion="color" class="vertebra der" style="--y:24%" data-icono="color"><span class="tx"></span></button>
+        <button data-accion="sonido" class="vertebra der" style="--y:37%" data-icono="sonido"><span class="tx"></span></button>
+        <button id="instalar" class="vertebra der" style="--y:50%" data-icono="instalar" hidden><span class="tx">instalar</span></button>
+      </div>
     </section>
 
     <section id="ritual" class="pantalla" hidden>
@@ -70,14 +86,19 @@
     </section>
 
     <section id="juego" class="pantalla transparente" hidden>
-      <button id="pausar" aria-label="Pausa">II</button>
+      <button id="pausar" class="mando" aria-label="Pausa">
+        <svg viewBox="-18 -18 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M-6-10v20M6-10v20"/></svg>
+      </button>
       <p id="etapa"></p>
       <p id="respiri"></p>
       <p id="susurro"><span></span><small></small></p>
-      <button id="btn-radar" class="redondo" aria-label="Radar">
-        <svg viewBox="-18 -18 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle r="14"/><circle r="6"/><path d="M0 0L11-10"/></svg>
+      <button id="btn-radar" class="mando" aria-label="Radar">
+        <svg viewBox="-18 -18 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle r="14"/><circle r="6"/><path d="M0 0L11-10"/></svg>
       </button>
-      <button id="btn-luna" class="redondo"></button>
+      <button id="btn-onda" class="mando" aria-label="Disparar el ronroneo" hidden>
+        <svg viewBox="-18 -18 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M-5 10q5-5 10 0M-10 2q10-10 20 0M-15-6q15-14 30 0"/></svg>
+      </button>
+      <button id="btn-luna" class="mando"></button>
     </section>
 
     <section id="pausa" class="pantalla velo" hidden>
@@ -113,6 +134,7 @@
     <section id="hogar" class="pantalla" hidden>
       <div id="hog-carta" class="arte"></div>
       <p id="hog-texto"></p>
+      <p id="hog-frase" class="nota"></p>
       <p class="nota">toca un gatito para visitarlo</p>
       <p class="nota" id="hog-espera">La puerta roja espera a los cuatro gatitos.</p>
       <button id="hog-puerta" class="roja" hidden>cruzar la puerta roja</button>
@@ -150,7 +172,7 @@
       <h2>La Porta Rossa</h2>
       <p class="sub">cuatro viajes cortos, en orden</p>
       <div id="por-palos" class="palos"></div>
-      <p class="nota">Las ondas de tu gato duermen los peligros. Tú solo arrastras.</p>
+      <p class="nota">Arrastra con un dedo y dispara el ronroneo con el otro: duerme los filos.</p>
       <button data-accion="salir">inicio</button>
     </section>
 
@@ -182,6 +204,7 @@
   <script src="art.js"></script>
   <script src="audio.js"></script>
   <script src="game.js"></script>
+  <script src="escenas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

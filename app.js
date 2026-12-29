@@ -10,7 +10,7 @@
   let datos = { naves: [], activa: null, color: 'visceral', sonido: true, llegadas: 0, punto: 0, viaje: null,
     gato: null, guiado: false, viajes: 0, lejos: null, lumellas: 0, aliadas: [],
     // La Porta Rossa: gatas rescatadas, punto de retorno del palo y quién acompaña.
-    rescatadas: 0, puntoPalo: 0, viajePalo: null, gataPalo: null, guiadoPorta: false };
+    rescatadas: 0, puntoPalo: 0, viajePalo: null, gataPalo: null, guiadoDisparo: false };
   try { Object.assign(datos, JSON.parse(localStorage.getItem(LLAVE)) || {}); } catch {}
   const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(datos)); } catch {} };
 
@@ -54,11 +54,79 @@
     return f;
   };
 
-  const pantallas = ['inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada'];
+  const pantallas = ['escena', 'historia', 'inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada'];
   let enEspera = null; // versión nueva ya descargada
   // El aviso de versión nueva solo aparece en el inicio, para no interrumpir un viaje.
   const pintarNueva = () => $('nueva').hidden = !(enEspera && !$('inicio').hidden);
-  function mostrar(...ids) { pantallas.forEach(p => $(p).hidden = !ids.includes(p)); pintarNueva(); }
+  function mostrar(...ids) {
+    pantallas.forEach(p => $(p).hidden = !ids.includes(p)); pintarNueva();
+    if (!ids.includes('escena')) ESCENA.terminar();
+  }
+
+  // Las escenas se saltan con un toque.
+  $('escena').onclick = () => { SONIDO.iniciar(); ESCENA.tocar(); };
+  $('escena').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); $('escena').click(); } });
+  // La frase de Fenira que toca en esta visita.
+  const frase = FRASES[Math.floor(Math.random() * FRASES.length)];
+  const saludo = () => frase.it.join(' ');
+  // Al abrir el juego, el radar muestra los destinos.
+  function abrir(alSeguir) {
+    mostrar('escena');
+    ESCENA.radar({ hueso: activa()?.hueso, pal: PALETAS[datos.color] || PALETAS.visceral, frase }, alSeguir);
+  }
+
+  // ---------- La historia ----------
+  // Se cuenta la primera vez, una frase con cada latido; después se relee tocando el título.
+  let versos = [], verso = 0, desdeVerso = 0, latido = 0, quieta = false, pendienteAviso = '';
+  const duraVerso = () => 2.6 + $('his-texto').textContent.length * .05;
+  const segundos = () => (performance.now() - desdeVerso) / 1000;
+
+  function historia() {
+    versos = [...HISTORIA.map(t => [el('span', '', t)]),
+      [el('span', 'oro', frase.it.join('\n')), el('small', '', frase.es.replace(', ', ',\n') + '\n— Fenira')]];
+    // Con menos movimiento no avanza sola ni late: se pasa a toques.
+    quieta = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    SONIDO.modo('menu');
+    mostrar('historia');
+    verVerso(0);
+    cancelAnimationFrame(latido); latir();
+  }
+  function verVerso(i) {
+    verso = i; desdeVerso = performance.now();
+    $('his-texto').replaceChildren(...versos[i]);
+    $('his-texto').style.opacity = quieta ? 1 : 0;
+  }
+  const siguienteVerso = () => verso + 1 < versos.length ? verVerso(verso + 1) : finHistoria();
+
+  // La frase aparece, la luz golpea y la línea de pulso la cruza.
+  function latir() {
+    if ($('historia').hidden) return;
+    const k = quieta ? 1 : segundos(), texto = $('his-texto');
+    if (!quieta) {
+      texto.style.opacity = Math.max(0, Math.min(1, (k - .15) / .9, (duraVerso() - k) / .6));
+      texto.style.transform = `scale(${.96 + Math.min(1, k / .9) * .04})`;
+    }
+    const golpe = quieta ? 0 : Math.max(0, 1 - k / .5) + .5 * Math.pow(Math.max(0, Math.sin(performance.now() / 1000 * 5.2)), 12);
+    $('his-luz').style.opacity = Math.min(1, .4 + golpe * .5);
+    const x = ((k % 2.4) / 2.4) * 340 - 20;
+    $('his-pulso').firstElementChild.setAttribute('points', [[0, 50], [x - 24, 50], [x - 14, 28], [x - 2, 82], [x + 8, 6], [x + 18, 60], [x + 26, 50], [300, 50]].map(p => p.join(',')).join(' '));
+    if (!quieta && k > duraVerso()) siguienteVerso();
+    latido = requestAnimationFrame(latir);
+  }
+
+  function finHistoria() {
+    if ($('historia').hidden) return;
+    cancelAnimationFrame(latido);
+    datos.historiaVista = true; guardar();
+    inicio();
+    if (pendienteAviso) { aviso(pendienteAviso); pendienteAviso = ''; }
+  }
+  // Un toque adelanta a la frase siguiente.
+  $('historia').onclick = () => { SONIDO.iniciar(); if (quieta || segundos() > .35) siguienteVerso(); };
+  $('historia').addEventListener('keydown', ev => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); $('historia').click(); } });
+  $('his-saltar').onclick = ev => { ev.stopPropagation(); SONIDO.iniciar(); finHistoria(); };
+  $('titulo').onclick = () => { SONIDO.iniciar(); historia(); };
+  $('titulo').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); $('titulo').click(); } });
 
   let relojAviso;
   function aviso(texto) {
@@ -72,9 +140,36 @@
     document.querySelector('meta[name="theme-color"]').content = pal.b;
     VIAJE.color(pal);
     SONIDO.activar(datos.sonido);
-    document.querySelectorAll('[data-accion="color"]').forEach(b => b.textContent = 'color: ' + pal.nombre.toLowerCase());
-    document.querySelectorAll('[data-accion="sonido"]').forEach(b => b.textContent = 'sonido: ' + (datos.sonido ? 'sí' : 'no'));
+    const color = pal.nombre.toLowerCase(), sonido = 'sonido: ' + (datos.sonido ? 'sí' : 'no');
+    document.querySelectorAll('[data-accion="color"]').forEach(b => rotular(b, 'color: ' + color, color));
+    document.querySelectorAll('[data-accion="sonido"]').forEach(b => rotular(b, sonido, sonido));
   }
+  // Las vértebras tienen poco espacio: rótulo corto a la vista y el completo para el lector de pantalla.
+  function rotular(b, completo, corto) {
+    const tx = b.querySelector('.tx');
+    if (!tx) return b.textContent = completo;
+    tx.textContent = corto; b.setAttribute('aria-label', completo);
+  }
+
+  // ---------- Vértebras del inicio ----------
+  let relojHueso;
+  function asomar(b) {
+    clearTimeout(relojHueso);
+    document.querySelectorAll('.vertebra.abierta').forEach(x => x.classList.remove('abierta'));
+    if (!b) return;
+    b.classList.add('abierta');
+    relojHueso = setTimeout(() => asomar(null), 3500);
+  }
+  document.querySelectorAll('.vertebra').forEach(b =>
+    b.insertAdjacentHTML('afterbegin', ARTE.vertebra() + '<span class="ic">' + ARTE.simbolo(b.dataset.icono) + '</span>'));
+  // El primer toque solo asoma y muestra el nombre; el segundo hace la acción.
+  $('huesos').addEventListener('click', ev => {
+    const b = ev.target.closest('.vertebra');
+    if (!b) return;
+    if (!b.classList.contains('abierta')) { ev.stopPropagation(); return asomar(b); }
+    asomar(b.dataset.accion ? b : null); // color y sonido quedan a la vista para leer el cambio
+  }, true);
+  $('inicio').addEventListener('pointerdown', ev => { if (!ev.target.closest('.vertebra')) asomar(null); });
 
   // ---------- Inicio ----------
   function inicio() {
@@ -87,6 +182,7 @@
     $('despertar').textContent = n && datos.punto ? 'despertar en ' + romano(datos.punto) : 'despertar';
     $('mi-nave').hidden = $('mis-gatos').hidden = !n;
     $('ini-puerta').hidden = !(n && reunidos() >= 4);
+    asomar(null);
     mostrar('inicio');
   }
 
@@ -207,6 +303,14 @@
   }
 
   // ---------- La Porta Rossa ----------
+  // Al cruzar, la nave entra por la puerta roja.
+  function cruzar() {
+    if (!activa() || reunidos() < 4) return inicio();
+    mostrar('escena');
+    SONIDO.iniciar(); SONIDO.efecto('punto');
+    ESCENA.puerta({ hueso: activa().hueso }, () => { porta(); $('porta').classList.add('llegando'); });
+  }
+  $('porta').addEventListener('animationend', ev => ev.currentTarget.classList.remove('llegando'));
   const SIGNOS = {
     spade: '<path d="M0-26V12M-10 12h20M0 12v12"/>',
     coppe: '<path d="M-18-24h36C18-4 8 4 0 4S-18-4-18-24ZM0 4v18M-12 24h24"/>',
@@ -248,20 +352,21 @@
     if (!datos.puntoPalo) datos.viajePalo = null;
     mostrar('juego');
     $('juego').classList.add('spade');
+    $('btn-onda').hidden = false;
     $('susurro').style.opacity = 0;
     VIAJE.empezar({
       palo: spade, hueso: n.hueso, nombre: n.nombre,
       etapa: prueba || datos.puntoPalo,
       gato: datos.gataPalo, gatos: 4, retrato: retrato(datos.gataPalo),
       viaje: datos.viajePalo,
-      guiar: !datos.guiadoPorta,
+      guiar: !datos.guiadoDisparo,
       alEtapa: c => $('etapa').textContent = carta(c, spade),
       alRespiro: r => $('respiri').textContent = r + ' respiri a Spina',
       alLuna: pintarLuna,
       susurro,
       punto: p => { datos.puntoPalo = p; datos.viajePalo = VIAJE.estado(); guardar(); },
       lumella: () => datos.lumellas++,
-      guiaLista: () => { datos.guiadoPorta = true; guardar(); },
+      guiaLista: () => { datos.guiadoDisparo = true; guardar(); },
       llegada: rescate,
       caida: caidaPalo
     });
@@ -340,6 +445,7 @@
     if (!datos.viaje) datos.viajes++;
     mostrar('juego');
     $('juego').classList.remove('spade');
+    $('btn-onda').hidden = true;
     $('susurro').style.opacity = 0;
     VIAJE.empezar({
       hueso: n.hueso, nombre: n.nombre,
@@ -387,6 +493,7 @@
     $('hog-carta').innerHTML = ARTE.hogar(activa().hueso, k, nuevo ? k - 1 : -1);
     $('hog-texto').textContent = activa().nombre + ', estás en casa. ' +
       (nuevo ? 'Llegó ' + FICHAS_GATOS[k - 1].apodo + ', ' + ARTE.gatos[k - 1].nombre + ' (' + k + ' de 4).' : 'Los cuatro gatos te esperaban.');
+    $('hog-frase').textContent = '«' + saludo() + '» — Fenira';
     $('hog-puerta').hidden = k < 4;
     $('hog-espera').hidden = k >= 4;
     VIAJE.terminar();
@@ -562,7 +669,7 @@
   $('hab-volver').onclick = () => salirVisita();
   // En la carta de Bellisimalandia, cada gatito abre su hábitat.
   function elegirEnCarta(ev) {
-    if (ev.target.closest('[data-puerta]')) return porta();
+    if (ev.target.closest('[data-puerta]')) return cruzar();
     const zona = ev.target.closest('[data-gato]');
     if (zona) visitar(Number(zona.dataset.gato), cartaHogar);
   }
@@ -573,7 +680,7 @@
   // ---------- Compartir y naves aliadas ----------
   async function compartir() {
     const n = activa();
-    const texto = `Mi nave es ${n.nombre} (${arcano(n.arcano)}, sello ${n.sello}). ¿Cuál es la tuya? ESTERTOR, de melitalove®.`;
+    const texto = `Mi nave es ${n.nombre} (${arcano(n.arcano)}, sello ${n.sello}). ¿Cuál es la tuya? ${saludo()}. ESTERTOR, de melitalove®.`;
     // La nave viaja después del #, que no se envía a ningún servidor.
     const url = location.protocol === 'https:'
       ? location.origin + location.pathname + '#aliada=' + encodeURIComponent([n.nombre, n.hueso, n.arcano, n.sello].join('~'))
@@ -632,7 +739,7 @@
 
   $('despertar').onclick = () => { SONIDO.iniciar(); preparar(); };
   $('zarpar').onclick = () => { SONIDO.iniciar(); preparar(); };
-  $('ini-puerta').onclick = $('hog-puerta').onclick = () => { SONIDO.iniciar(); porta(); };
+  $('ini-puerta').onclick = $('hog-puerta').onclick = cruzar;
   $('res-visitar').onclick = () => visitar(4, () => mostrar('rescate'));
   $('res-volver').onclick = porta;
   $('viajar').onclick = () => { SONIDO.iniciar(); preparar(); };
@@ -646,6 +753,8 @@
   // La luna responde a un segundo dedo sin soltar la nave.
   $('btn-luna').addEventListener('pointerdown', () => VIAJE.usarLuna());
   $('btn-luna').addEventListener('click', ev => { if (!ev.detail) VIAJE.usarLuna(); }); // teclado
+  $('btn-onda').addEventListener('pointerdown', () => VIAJE.disparar());
+  $('btn-onda').addEventListener('click', ev => { if (!ev.detail) VIAJE.disparar(); });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { pausar(); SONIDO.pausar(); }
@@ -671,12 +780,18 @@
   $('ini-musa').innerHTML = ARTE.musa();
   pintarAjustes();
   leerEnlace();
-  inicio();
 
   // ---------- Versiones ----------
-  if (soloAfelio) aviso('La Afelio es ahora tu nave secreta. Crea tu nave principal en «mi nave».');
-  else if (datos.version && datos.version !== ESTERTOR_VERSION) aviso('Estertor se actualizó a la versión ' + ESTERTOR_VERSION + '.');
+  // El aviso espera a que termine la apertura, para que alcance a leerse.
+  const novedad = soloAfelio ? 'La Afelio es ahora tu nave secreta. Crea tu nave principal en «mi nave».'
+    : datos.version && datos.version !== ESTERTOR_VERSION ? 'Estertor se actualizó a la versión ' + ESTERTOR_VERSION + '.' : '';
   datos.version = ESTERTOR_VERSION; guardar();
+  pendienteAviso = novedad;
+  abrir(() => {
+    if (!datos.historiaVista) return historia();
+    inicio();
+    if (pendienteAviso) { aviso(pendienteAviso); pendienteAviso = ''; }
+  });
 
   function ofrecer(trabajador) {
     enEspera = trabajador;

@@ -7,6 +7,9 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 
 ## Cómo se juega
 
+- Al abrir, el radar muestra los destinos y una frase de Fenira, distinta al azar: toca para despertar.
+- La primera vez se cuenta la historia, una frase con cada latido: toca para adelantar. Para releerla, toca el título **ESTERTOR** en el inicio.
+- En el inicio, las vértebras del borde guardan las opciones: un toque las asoma y el segundo entra.
 - Arrastra el dedo para mover la nave.
 - Tienes 4 latidos. Cada golpe apaga uno y el Estertor se acerca. Las gotas de Lumella lo alejan.
 - En VII, XIII y XVIII se guarda un punto de retorno.
@@ -20,7 +23,7 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 ## La Porta Rossa
 
 Con los cuatro gatos en casa se abre la puerta roja: cuatro viajes cortos, uno por palo del tarot, para traer
-a las gatitas perdidas. Tu gato ronronea y las ondas salen solas: duermen los peligros y tú solo arrastras.
+a las gatitas perdidas. Arrastra con un dedo y dispara el ronroneo de tu gato con el otro: las ondas duermen los filos.
 Ya está **Spade**, del As al Re, con punto de retorno en el Fante y Spina al final. Coppe, Bastoni y Denari llegan después.
 
 ## Instalar en Android

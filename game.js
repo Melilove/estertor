@@ -5,6 +5,8 @@ const VIAJE = (() => {
   const GOLPE = 25, BAJA = 1.5, LUZ = 15, LLENA = 8;
   // AVISO queda bajo 75 porque la recuperación lenta deja el tercer golpe en unos 65.
   const AVISO = 60, REVIVE = 75;
+  // Segundos entre un disparo y otro en la puerta roja.
+  const RECARGA = .7;
   const lienzo = document.getElementById('viaje');
   const g = lienzo.getContext('2d');
   // pal: la paleta que se está dibujando; propio: la que eligió la persona.
@@ -39,7 +41,7 @@ const VIAJE = (() => {
     const etapa = o.etapa || 0, v = o.viaje || {}, palo = o.palo || null;
     return { t: 0, reloj: etapa * (palo ? SEG_CARTA : SEG_ETAPA), etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: !palo && etapa >= 13, otra: 5,
-      palo, ondas: [], pulso: .8, aguijon: 0,
+      palo, ondas: [], pulso: 0, aguijon: 0,
       nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
       luna: v.luna || 0, sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
       marea: 0, chispa: 0, enigma: 0, orbita: false, ronroneo: 0, destello: 0, latir: 0, cartel: 0,
@@ -91,11 +93,16 @@ const VIAJE = (() => {
     return o.hojas.find(h => !h.sueno && cerca(xHoja(o, h))) || null;
   }
 
+  // El ronroneo se dispara con el botón; entre uno y otro el gato toma aire.
+  function disparar() {
+    if (!corriendo || !e || !e.palo || e.pulso > 0) return;
+    e.pulso = RECARGA;
+    (e.aguijon > 0 ? [-130, 0, 130] : [0]).forEach(dx => e.ondas.push({ x: e.x, y: navY() - 30, dx, sube: 0 }));
+    SONIDO.efecto('onda');
+  }
+
   function ronronear(dt) {
-    if ((e.pulso -= dt) <= 0) {
-      e.pulso = 1.5;
-      (e.aguijon > 0 ? [-130, 0, 130] : [0]).forEach(dx => e.ondas.push({ x: e.x, y: navY() - 30, dx, sube: 0 }));
-    }
+    e.pulso = Math.max(0, e.pulso - dt);
     for (const w of e.ondas) {
       w.y -= 330 * dt; w.x += w.dx * dt; w.sube += 330 * dt;
       for (const o of e.obs) {
@@ -258,7 +265,7 @@ const VIAJE = (() => {
   const GUIA = [[3, 'Arrastra el dedo', 'para mover la nave'], [6.2, 'Cada golpe', 'apaga un latido'], [9.4, 'La Lumella', 'los recupera']];
 
   // Lo mismo para la primera visita a la puerta roja.
-  const GUIA_PORTA = [[2.8, 'Tu gato ronronea', 'las ondas salen solas'], [6, 'Ponte bajo un filo', 'la onda lo duerme'], [9.2, 'Dormido no pica', 'pasa sin miedo']];
+  const GUIA_PORTA = [[2.8, 'Toca las ondas', 'tu gato ronronea'], [6, 'Ponte bajo un filo', 'y dispara: se duerme'], [9.2, 'Dormido no pica', 'pasa sin miedo']];
 
   function avanzar(dt) {
     e.t += dt; e.reloj += dt;
@@ -709,6 +716,7 @@ const VIAJE = (() => {
   addEventListener('keydown', ev => {
     if (!corriendo) return;
     if (ev.key === ' ') { ev.preventDefault(); return usarLuna(); }
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); return disparar(); }
     const dir = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0;
     if (!dir) return;
     e.meta = limitar(e.meta + dir * 26, 10, W - 10);
@@ -727,6 +735,7 @@ const VIAJE = (() => {
     pausar: parar,
     seguir,
     usarLuna,
+    disparar,
     terminar() { parar(); e = null; pal = propio; g.clearRect(0, 0, W, H); },
     color(p) { propio = p; if (!e || !e.palo) pal = p; if (e && !corriendo) pintar(); },
     etapa: () => e ? e.etapa : 0,

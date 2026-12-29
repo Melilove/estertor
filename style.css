@@ -12,6 +12,21 @@ body { display: flex; justify-content: center; font-family: 'Share Tech Mono', m
 .transparente button { pointer-events: auto; }
 .velo { background: color-mix(in srgb, var(--b) 88%, transparent); justify-content: center; }
 
+/* Escenas de paso: el radar al abrir y la puerta roja al cruzar. */
+#escena { padding: 0; overflow: hidden; cursor: pointer; }
+#telon { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
+
+/* La historia: una frase con cada latido. */
+#historia { padding: 0; overflow: hidden; cursor: pointer; }
+#titulo { cursor: pointer; }
+#his-luz { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c2) 55%, transparent), transparent 62%); opacity: .4; }
+#his-texto { position: absolute; left: 30px; right: 30px; top: 14%; height: 52%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: 20px; line-height: 1.6; white-space: pre-line; }
+#his-texto span { text-wrap: balance; }
+#his-texto .oro { color: #ffd166; }
+#his-texto small { font-size: 13px; opacity: .85; }
+#his-pulso { position: absolute; left: 0; bottom: 14%; width: 100%; height: 100px; }
+#his-saltar { position: absolute; right: 14px; bottom: max(16px, env(safe-area-inset-bottom)); }
+
 h1 { font-size: clamp(34px, 11vw, 46px); font-weight: 400; letter-spacing: 3px; }
 h2 { font-size: 22px; font-weight: 400; line-height: 1.35; }
 .sub { font-size: 14px; opacity: .85; }
@@ -31,16 +46,33 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 .firma { font-size: 12px; opacity: .8; }
 .firma span { display: inline-block; padding: 6px; }
 
+/* Las vértebras del borde: asoma el símbolo; al tocarlas salen y se lee la opción. */
+#inicio { overflow-x: hidden; }
+#huesos { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+.vertebra { position: absolute; top: var(--y); width: 150px; height: 46px; min-height: 0; padding: 0; border: 0; border-radius: 0; pointer-events: auto; transition: left .35s, right .35s; }
+.vertebra > svg { display: block; width: 100%; height: 100%; }
+.vertebra.izq { left: -104px; }
+.vertebra.der { right: -104px; }
+.vertebra.der > svg { transform: scaleX(-1); }
+.vertebra.izq.abierta { left: 0; }
+.vertebra.der.abierta { right: 0; }
+.vertebra .ic { position: absolute; top: 10px; width: 26px; height: 26px; color: #fff3ee; }
+.vertebra .ic svg { display: block; width: 100%; height: 100%; }
+.vertebra.izq .ic { right: 15px; }
+.vertebra.der .ic { left: 15px; }
+.vertebra .tx { position: absolute; top: 15px; font-size: 12px; white-space: nowrap; color: #fff3ee; opacity: 0; transition: opacity .25s; }
+.vertebra.izq .tx { left: 8px; }
+.vertebra.der .tx { right: 8px; }
+.vertebra.abierta .tx { opacity: 1; }
+
 #preguntas { margin: auto 0; }
 #huella { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto 0; width: 100%; }
 #trazo { width: min(100%, 300px); border: 1px solid var(--c1); border-radius: 16px; touch-action: none; }
 .barra { width: min(100%, 300px); height: 6px; border-radius: 3px; background: var(--c1); overflow: hidden; }
 .barra i { display: block; height: 100%; width: 0; background: var(--c3); }
 
-#pausar { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; width: 42px; padding: 0; }
-/* Fondo para que se lean sobre los obstáculos. */
-#pausar, #etapa { background: color-mix(in srgb, var(--b) 72%, transparent); }
-#etapa { font-size: 14px; border-radius: 999px; padding: 4px 12px; }
+/* Fondo para que se lea sobre los obstáculos. */
+#etapa { font-size: 14px; border-radius: 999px; padding: 4px 12px; background: color-mix(in srgb, var(--b) 72%, transparent); }
 #etapa:empty { display: none; }
 #susurro { font-size: 17px; min-height: 40px; transition: opacity .5s; }
 #susurro small { display: block; font-size: 12px; opacity: .8; }
@@ -49,12 +81,17 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 /* El arcano va bajo la línea de pulso (dibujada en los primeros 44 de 360 de ancho). */
 #juego { touch-action: none; padding-top: 13.6%; }
 #juego button { touch-action: none; }
-.redondo { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); width: 56px; height: 56px; padding: 8px; background: color-mix(in srgb, var(--b) 80%, transparent); }
-.redondo svg { display: block; width: 100%; height: 100%; }
-#btn-radar { left: 14px; }
-#btn-luna { right: 14px; }
-#btn-luna.dormida { opacity: .35; }
-#btn-luna.llena { border-color: #ffd166; color: #ffd166; animation: brilla 1s ease-in-out infinite; }
+/* Mandos del vuelo: claros y grandes, para que no se pierdan contra las paredes. */
+.mando { position: absolute; width: 60px; height: 60px; padding: 10px; border: 3px solid #ff5fa8; border-radius: 50%; background: #f6e7f2; color: #1a0b24; box-shadow: 0 0 0 5px rgba(0, 0, 0, .55); }
+.mando svg { display: block; width: 100%; height: 100%; }
+.mando:active { transform: scale(.9); background: #ff5fa8; }
+#pausar, #btn-radar { right: 12px; top: max(12px, env(safe-area-inset-top)); }
+#btn-radar { margin-top: 74px; }
+#btn-onda, #btn-luna { bottom: max(24px, calc(env(safe-area-inset-bottom) + 14px)); }
+#btn-onda { left: 18px; }
+#btn-luna { right: 18px; }
+#btn-luna.dormida { opacity: .5; }
+#btn-luna.llena { border-color: #c98a00; background: #ffd166; animation: brilla 1s ease-in-out infinite; }
 @keyframes brilla { 50% { transform: scale(1.14); } }
 
 /* Listas: ficha de la nave, radar, gatos */
@@ -117,6 +154,8 @@ button.roja { border: 2px solid #ff5fa8; background: #d42b3c; color: #fff3ee; }
 #hogar button.roja { color: #fff3ee; }
 #porta, #rescate { background: #160d2b; color: #f6e7f2; }
 #porta button, #rescate button { color: #f6e7f2; border-color: #ff5fa8; }
+#porta.llegando { animation: destello .8s ease-out; }
+@keyframes destello { from { background: #fff1c9; } }
 #rescate button.principal { background: #ff5fa8; color: #160d2b; }
 #rescate h1 { color: #ff6b6b; }
 #res-poder { color: #ffd166; }
