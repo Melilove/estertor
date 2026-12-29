@@ -89,6 +89,11 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 #btn-radar { margin-top: 74px; }
 #btn-onda, #btn-luna { bottom: max(24px, calc(env(safe-area-inset-bottom) + 14px)); }
 #btn-onda { left: 18px; }
+/* Las dos ondas disponibles, como dos lucecitas sobre el botón. */
+#btn-onda::before, #btn-onda::after { content: ''; position: absolute; top: -21px; width: 7px; height: 7px; border: 2px solid #ff5fa8; border-radius: 50%; }
+#btn-onda::before { left: 13px; }
+#btn-onda::after { right: 13px; }
+#btn-onda[data-cargas="1"]::before, #btn-onda[data-cargas="2"]::before, #btn-onda[data-cargas="2"]::after { background: #ff5fa8; }
 #btn-luna { right: 18px; }
 #btn-luna.dormida { opacity: .5; }
 #btn-luna.llena { border-color: #c98a00; background: #ffd166; animation: brilla 1s ease-in-out infinite; }

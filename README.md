@@ -23,7 +23,7 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 ## La Porta Rossa
 
 Con los cuatro gatos en casa se abre la puerta roja: cuatro viajes cortos, uno por palo del tarot, para traer
-a las gatitas perdidas. Arrastra con un dedo y dispara el ronroneo de tu gato con el otro: las ondas duermen los filos.
+a las gatitas perdidas. Arrastra con un dedo y dispara el ronroneo de tu gato con el otro, hasta dos seguidos: las ondas duermen los filos.
 Ya está **Spade**, del As al Re, con punto de retorno en el Fante y Spina al final. Coppe, Bastoni y Denari llegan después.
 
 ## Instalar en Android

@@ -353,6 +353,7 @@
     mostrar('juego');
     $('juego').classList.add('spade');
     $('btn-onda').hidden = false;
+    $('btn-onda').dataset.cargas = 2;
     $('susurro').style.opacity = 0;
     VIAJE.empezar({
       palo: spade, hueso: n.hueso, nombre: n.nombre,
@@ -363,6 +364,7 @@
       alEtapa: c => $('etapa').textContent = carta(c, spade),
       alRespiro: r => $('respiri').textContent = r + ' respiri a Spina',
       alLuna: pintarLuna,
+      alCargas: c => $('btn-onda').dataset.cargas = c,
       susurro,
       punto: p => { datos.puntoPalo = p; datos.viajePalo = VIAJE.estado(); guardar(); },
       lumella: () => datos.lumellas++,

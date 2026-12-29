@@ -6,7 +6,8 @@ const VIAJE = (() => {
   // AVISO queda bajo 75 porque la recuperación lenta deja el tercer golpe en unos 65.
   const AVISO = 60, REVIVE = 75;
   // Segundos entre un disparo y otro en la puerta roja.
-  const RECARGA = .7;
+  // Se guardan hasta dos ondas; cada una vuelve tras la recarga. SEGUIDA separa las dos.
+  const RECARGA = .7, CARGAS = 2, SEGUIDA = .15;
   const lienzo = document.getElementById('viaje');
   const g = lienzo.getContext('2d');
   // pal: la paleta que se está dibujando; propio: la que eligió la persona.
@@ -41,7 +42,7 @@ const VIAJE = (() => {
     const etapa = o.etapa || 0, v = o.viaje || {}, palo = o.palo || null;
     return { t: 0, reloj: etapa * (palo ? SEG_CARTA : SEG_ETAPA), etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: !palo && etapa >= 13, otra: 5,
-      palo, ondas: [], pulso: 0, aguijon: 0,
+      palo, ondas: [], cargas: CARGAS, pulso: 0, espera: 0, aguijon: 0,
       nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
       luna: v.luna || 0, sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
       marea: 0, chispa: 0, enigma: 0, orbita: false, ronroneo: 0, destello: 0, latir: 0, cartel: 0,
@@ -93,16 +94,20 @@ const VIAJE = (() => {
     return o.hojas.find(h => !h.sueno && cerca(xHoja(o, h))) || null;
   }
 
-  // El ronroneo se dispara con el botón; entre uno y otro el gato toma aire.
+  // El ronroneo se dispara con el botón; el gato tiene aire para dos seguidos.
+  const cargar = n => { e.cargas = n; cbs.alCargas && cbs.alCargas(n); };
   function disparar() {
-    if (!corriendo || !e || !e.palo || e.pulso > 0) return;
-    e.pulso = RECARGA;
+    if (!corriendo || !e || !e.palo || !e.cargas || e.espera > 0) return;
+    if (e.cargas === CARGAS) e.pulso = RECARGA;
+    e.espera = SEGUIDA;
+    cargar(e.cargas - 1);
     (e.aguijon > 0 ? [-130, 0, 130] : [0]).forEach(dx => e.ondas.push({ x: e.x, y: navY() - 30, dx, sube: 0 }));
     SONIDO.efecto('onda');
   }
 
   function ronronear(dt) {
-    e.pulso = Math.max(0, e.pulso - dt);
+    e.espera = Math.max(0, e.espera - dt);
+    if (e.cargas < CARGAS && (e.pulso -= dt) <= 0) { e.pulso = RECARGA; cargar(e.cargas + 1); }
     for (const w of e.ondas) {
       w.y -= 330 * dt; w.x += w.dx * dt; w.sube += 330 * dt;
       for (const o of e.obs) {
