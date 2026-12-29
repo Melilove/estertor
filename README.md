@@ -17,6 +17,12 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 - Si una Carezza se pega, sacude el dedo de lado a lado.
 - Si caes, renaces desde tu último punto de retorno, o empiezas desde 0.
 
+## La Porta Rossa
+
+Con los cuatro gatos en casa se abre la puerta roja: cuatro viajes cortos, uno por palo del tarot, para traer
+a las gatitas perdidas. Tu gato ronronea y las ondas salen solas: duermen los peligros y tú solo arrastras.
+Ya está **Spade**, del As al Re, con punto de retorno en el Fante y Spina al final. Coppe, Bastoni y Denari llegan después.
+
 ## Instalar en Android
 
 Abre el enlace del juego en Chrome y elige **Instalar app** en el menú.

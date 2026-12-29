@@ -7,7 +7,8 @@ const VIAJE = (() => {
   const AVISO = 60, REVIVE = 75;
   const lienzo = document.getElementById('viaje');
   const g = lienzo.getContext('2d');
-  let H = 700, pal = PALETAS.visceral, cbs = {}, clave = 'sacro', figura;
+  // pal: la paleta que se está dibujando; propio: la que eligió la persona.
+  let H = 700, pal = PALETAS.visceral, propio = PALETAS.visceral, cbs = {}, clave = 'sacro', figura;
   let e = null, corriendo = false, cuadro = 0, antes = 0;
   let dedo = null, ultimoX = 0, sacudida = { dir: 0, desde: 0, giros: [] };
 
@@ -19,6 +20,8 @@ const VIAJE = (() => {
     return 46 + 26 * Math.sin(u / 130) + 12 * Math.sin(u / 53);
   };
   const navY = () => H - 180;
+  // Segundos que dura el viaje: los arcanos mayores o un palo de la puerta roja.
+  const duracion = () => e.palo ? CARTAS.length * SEG_CARTA : FINAL * SEG_ETAPA;
 
   function medir() {
     const r = lienzo.getBoundingClientRect();
@@ -33,9 +36,10 @@ const VIAJE = (() => {
 
   // viaje: lo que se conserva al renacer (luna y poderes ya usados).
   function nuevo(o) {
-    const etapa = o.etapa || 0, v = o.viaje || {};
-    return { t: 0, reloj: etapa * SEG_ETAPA, etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
-      inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: etapa >= 13, otra: 5,
+    const etapa = o.etapa || 0, v = o.viaje || {}, palo = o.palo || null;
+    return { t: 0, reloj: etapa * (palo ? SEG_CARTA : SEG_ETAPA), etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
+      inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: !palo && etapa >= 13, otra: 5,
+      palo, ondas: [], pulso: .8, aguijon: 0,
       nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
       luna: v.luna || 0, sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
       marea: 0, chispa: 0, enigma: 0, orbita: false, ronroneo: 0, destello: 0, latir: 0, cartel: 0,
@@ -50,7 +54,57 @@ const VIAJE = (() => {
     if (tipo === 'retonos') o.hijos = [0, 1, 2].map(i => ({ x: azar(100, 260), y: -40 - i * 42 }));
     if (tipo === 'beso') { o.ext = 0; o.aviso = false; }
     if (tipo === 'resto') o.x = azar(90, 270);
+    // Filos de Spade.
+    if (tipo === 'lama') { const n = Math.max(0, e.etapa); o.base = azar(100, 260); o.amp = Math.min(80, 8 + n * 6); o.freq = azar(1.2, 2); }
+    if (tipo === 'cierre') { o.cx = azar(105, 255); o.lados = [{ sueno: 0 }, { sueno: 0 }]; }
+    if (tipo === 'abanico') {
+      const libre = Math.floor(Math.random() * 6);
+      o.hojas = [0, 1, 2, 3, 4, 5].filter(i => i !== libre).map(i => ({ f: i / 5, sueno: 0 }));
+    }
     return o;
+  }
+
+  // ---------- La Porta Rossa: los filos y el ronroneo ----------
+  function elegirFilo() {
+    const n = e.etapa, bolsa = ['lama', 'lama'];
+    if (n >= 3) bolsa.push('cierre', 'cierre');
+    if (n >= 7) bolsa.push('lama');
+    if (n >= 5) bolsa.push('abanico', 'abanico', 'abanico');
+    return bolsa[Math.floor(Math.random() * bolsa.length)];
+  }
+  const xLama = o => { const b = pared(o.y) + 16; return limitar(o.base + Math.sin(o.t * o.freq + o.fase) * o.amp, b, W - b); };
+  const xHoja = (o, h) => { const b = pared(o.y) + 18; return b + h.f * (W - 2 * b); };
+  const aberturaCierre = o => 44 + 120 * Math.pow(.5 + .5 * Math.sin(o.t * 3 + o.fase), 1.4);
+
+  // Una onda duerme lo primero que toca.
+  function alcanza(onda, o) {
+    const cerca = x => Math.abs(onda.x - x) < 28;
+    if (o.tipo === 'cierre') {
+      if (Math.abs(o.y - onda.y) > 16) return null;
+      const medio = aberturaCierre(o) / 2;
+      if (!o.lados[0].sueno && onda.x - 20 < o.cx - medio) return o.lados[0];
+      if (!o.lados[1].sueno && onda.x + 20 > o.cx + medio) return o.lados[1];
+      return null;
+    }
+    if (Math.abs(o.y - onda.y) > 30) return null;
+    if (o.tipo === 'lama') return !o.sueno && cerca(xLama(o)) ? o : null;
+    return o.hojas.find(h => !h.sueno && cerca(xHoja(o, h))) || null;
+  }
+
+  function ronronear(dt) {
+    if ((e.pulso -= dt) <= 0) {
+      e.pulso = 1.5;
+      (e.aguijon > 0 ? [-130, 0, 130] : [0]).forEach(dx => e.ondas.push({ x: e.x, y: navY() - 30, dx, sube: 0 }));
+    }
+    for (const w of e.ondas) {
+      w.y -= 330 * dt; w.x += w.dx * dt; w.sube += 330 * dt;
+      for (const o of e.obs) {
+        if (o.tipo === 'lumella') continue;
+        const dormido = alcanza(w, o);
+        if (dormido) { dormido.sueno = .001; w.sube = 999; SONIDO.efecto('dormir'); break; }
+      }
+    }
+    e.ondas = e.ondas.filter(w => w.sube < 230);
   }
   const lumella = () => ({ tipo: 'lumella', y: -20, t: 0, x: azar(100, 260) });
 
@@ -102,6 +156,17 @@ const VIAJE = (() => {
       const cx = cabezaBeso(o), x0 = o.lado < 0 ? pared(o.y) : W - pared(o.y);
       return circulo(cx, o.y, 16) || (Math.abs(o.y - y) < 4 + RADIO && x > Math.min(x0, cx) && x < Math.max(x0, cx));
     } else if (o.tipo === 'resto') return circulo(o.x, o.y, 13);
+    // Lo dormido no pica.
+    else if (o.tipo === 'lama') {
+      const lx = xLama(o);
+      return !o.sueno && [[1, 18], [5, 2], [6, -14]].some(q => circulo(lx + q[0], o.y + q[1], 6));
+    } else if (o.tipo === 'cierre') {
+      if (Math.abs(o.y - y) > 8 + RADIO) return false;
+      const medio = aberturaCierre(o) / 2;
+      return (!o.lados[0].sueno && x - RADIO * .7 < o.cx - medio) || (!o.lados[1].sueno && x + RADIO * .7 > o.cx + medio);
+    } else if (o.tipo === 'abanico') {
+      return o.hojas.some(h => !h.sueno && [14, -2].some(dy => circulo(xHoja(o, h) + 3, o.y + dy, 6)));
+    }
     return false;
   }
 
@@ -110,7 +175,7 @@ const VIAJE = (() => {
 
   // Avisa a la pantalla solo cuando cambian los respiri o la luna.
   function informar() {
-    const respiri = Math.ceil((FINAL * SEG_ETAPA - e.reloj) / RESPIRO);
+    const respiri = Math.ceil((duracion() - e.reloj) / RESPIRO);
     if (respiri !== e.visto.respiri) { e.visto.respiri = respiri; cbs.alRespiro && cbs.alRespiro(respiri); }
     if (e.luna !== e.visto.luna) { e.visto.luna = e.luna; cbs.alLuna && cbs.alLuna(e.luna, e.gatos > 0); }
   }
@@ -130,6 +195,19 @@ const VIAJE = (() => {
     if (n === 16) susurrar('La Torre', 'las paredes se derrumban');
     if (n === 17) susurrar('Lumella', 'un destello de casa');
     if (n === 18) susurrar('Nottara', 'el conducto se oscurece');
+  }
+
+  function entrarCarta(n) {
+    e.etapa = n;
+    if (n >= CARTAS.length) return;
+    cbs.alEtapa && cbs.alEtapa(n);
+    if (n === CARTA_PUNTO && n > e.inicial) {
+      e.cartel = 2.2; SONIDO.efecto('punto'); cbs.punto && cbs.punto(n);
+      susurrar('Fante di ' + e.palo.nombre, 'desde aquí renacerás');
+    }
+    if (n === 0) susurrar('La Porta Rossa', 'Spina te espera');
+    if (n === 3) susurrar('Forbici', 'los filos se cierran');
+    if (n === 12) susurrar('La Regina', 'Spina está muy cerca');
   }
 
   // La soñadora recibe el golpe en lugar de la nave.
@@ -171,6 +249,7 @@ const VIAJE = (() => {
     e.luna = 0; e.sobra = 0;
     if (e.gato === 0) { e.marea = 6; e.chispa = 0; SONIDO.efecto('marea'); susurrar('Marea', 'las Lumellas vienen a ti'); }
     else if (e.gato === 1) { e.enigma = 3; SONIDO.efecto('enigma'); susurrar('Enigma', 'todo se detiene'); }
+    else if (e.gato === 4) { e.aguijon = 6; SONIDO.efecto('ronroneo'); susurrar('Aguijón', 'tres ondas a la vez'); }
     else { e.orbita = true; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora te cuida'); }
     informar();
   }
@@ -178,15 +257,19 @@ const VIAJE = (() => {
   // Tres mensajes, solo en el primer viaje.
   const GUIA = [[3, 'Arrastra el dedo', 'para mover la nave'], [6.2, 'Cada golpe', 'apaga un latido'], [9.4, 'La Lumella', 'los recupera']];
 
+  // Lo mismo para la primera visita a la puerta roja.
+  const GUIA_PORTA = [[2.8, 'Tu gato ronronea', 'las ondas salen solas'], [6, 'Ponte bajo un filo', 'la onda lo duerme'], [9.2, 'Dormido no pica', 'pasa sin miedo']];
+
   function avanzar(dt) {
     e.t += dt; e.reloj += dt;
-    const n = Math.min(FINAL, Math.floor(e.reloj / SEG_ETAPA));
-    if (n !== e.etapa) entrarEtapa(n);
-    if (n >= FINAL) { parar(); cbs.llegada && cbs.llegada(); return; }
+    const fin = e.palo ? CARTAS.length : FINAL;
+    const n = Math.min(fin, Math.floor(e.reloj / (e.palo ? SEG_CARTA : SEG_ETAPA)));
+    if (n !== e.etapa) e.palo ? entrarCarta(n) : entrarEtapa(n);
+    if (n >= fin) { parar(); cbs.llegada && cbs.llegada(); return; }
 
-    const vel = 135 + n * 5;
+    const vel = e.palo ? 155 + n * 7 : 135 + n * 5;
     e.dist += vel * dt;
-    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo'].forEach(k => e[k] = Math.max(0, e[k] - dt));
+    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'aguijon'].forEach(k => e[k] = Math.max(0, e[k] - dt));
     e.estertor = Math.max(0, e.estertor - BAJA * dt);
     e.x += (e.meta - e.x) * Math.min(1, dt * 18);
     const borde = pared(navY()) + RADIO;
@@ -201,8 +284,11 @@ const VIAJE = (() => {
     if (!quieto) {
       e.falta -= vel * dt;
       if (e.falta <= 0) {
-        e.obs.push(crear(elegir()));
-        e.falta = Math.max(265, 390 - n * 6);
+        const nuevoObs = crear(e.palo ? elegirFilo() : elegir());
+        e.obs.push(nuevoObs);
+        // En Spade, desde la quinta carta, un filo suelto viene detrás apuntando a la nave.
+        if (e.palo && n >= 4 && nuevoObs.tipo !== 'abanico') { const u = crear('lama'); u.y = -150; u.base = e.x + azar(-30, 30); e.obs.push(u); }
+        e.falta = e.palo ? Math.max(160, 260 - n * 8) : Math.max(265, 390 - n * 6);
       }
     }
     e.luces -= dt;
@@ -211,7 +297,7 @@ const VIAJE = (() => {
       e.luces = n === 17 ? .6 : azar(3.5, 6);
     }
     if (e.marea > 0 && (e.chispa -= dt) <= 0) { e.obs.push(lumella()); e.chispa = 1.5; }
-    if (n >= 13 && !e.mano && !quieto) {
+    if (!e.palo && n >= 13 && !e.mano && !quieto) {
       e.otra -= dt;
       if (e.otra <= 0) {
         e.mano = { x: Math.random() < .5 ? 40 : W - 40, y: 60, t: 0, pegada: false };
@@ -232,6 +318,13 @@ const VIAJE = (() => {
         }
         continue;
       }
+      // Los filos dormidos se desvanecen.
+      (o.lados || o.hojas || []).forEach(h => { if (h.sueno) h.sueno += dt; });
+      if (o.tipo === 'lama' && o.sueno) {
+        o.y += vel * dt * .5;
+        if ((o.sueno += dt) > 1.1) o.fuera = true;
+        continue;
+      }
       if (quieto) continue; // detenidos por la esfinge: no avanzan ni dañan
       o.t += dt;
       o.y += vel * dt * (o.tipo === 'retonos' ? .8 : o.tipo === 'beso' ? .75 : o.tipo === 'resto' ? 1.15 : 1);
@@ -242,6 +335,7 @@ const VIAJE = (() => {
       }
       if (toca(o)) dano();
     }
+    if (e.palo) ronronear(dt);
     e.obs = e.obs.filter(o => !o.fuera && o.y < H + 160);
 
     const m = e.mano;
@@ -272,9 +366,10 @@ const VIAJE = (() => {
 
     SONIDO.peligro(e.estertor / 100);
     if (e.estertor >= AVISO && (e.latir -= dt) <= 0) { e.latir = .9; SONIDO.efecto('ultimo'); }
-    if (e.guia < GUIA.length && e.t >= GUIA[e.guia][0]) {
-      susurrar(GUIA[e.guia][1], GUIA[e.guia][2]);
-      if (++e.guia === GUIA.length) cbs.guiaLista && cbs.guiaLista();
+    const guia = e.palo ? GUIA_PORTA : GUIA;
+    if (e.guia < guia.length && e.t >= guia[e.guia][0]) {
+      susurrar(guia[e.guia][1], guia[e.guia][2]);
+      if (++e.guia === guia.length) cbs.guiaLista && cbs.guiaLista();
     }
     informar();
   }
@@ -382,6 +477,48 @@ const VIAJE = (() => {
     } else if (o.tipo === 'lumella') {
       ovalo(o.x, o.y, 4, 5.5, '#fff3ee'); ovalo(o.x, o.y, 9 + Math.sin(o.t * 5) * 2, 11 + Math.sin(o.t * 5) * 2, null, pal.c3, 1);
     }
+  }
+
+  // La hoja curva de Spade. Dormida se vuelve lila, se ladea y suelta una z.
+  function hoja(x, y, k, sueno, giro) {
+    g.save(); g.translate(x, y); g.scale(k, k);
+    g.globalAlpha *= sueno ? Math.max(0, 1 - sueno / 1.1) : 1;
+    g.save(); g.rotate(giro * (sueno ? .9 : .2));
+    g.beginPath(); g.moveTo(0, 28); g.quadraticCurveTo(15, 4, 6, -26); g.quadraticCurveTo(-4, -6, 0, 28);
+    g.fillStyle = sueno ? '#8d6ad6' : '#d4fbf5'; g.fill(); trazo(sueno ? '#c39bff' : '#4fe0d0', 2.5);
+    linea([[-8, -24], [20, -28]]); trazo(sueno ? '#c39bff' : '#ffd166', 3);
+    g.restore();
+    if (sueno) { g.fillStyle = '#f6e7f2'; g.font = '18px "Share Tech Mono", monospace'; g.fillText('z', 12, -22 - sueno * 24); }
+    g.restore();
+  }
+
+  function filo(o) {
+    if (o.tipo === 'lama') return hoja(xLama(o), o.y, 1, o.sueno, o.lado);
+    if (o.tipo === 'abanico') return o.hojas.forEach(h => hoja(xHoja(o, h), o.y, .8, h.sueno, h.f < .5 ? -1 : 1));
+    const medio = aberturaCierre(o) / 2, borde = pared(o.y);
+    [[borde, o.cx - medio, 1], [W - borde, o.cx + medio, -1]].forEach(([desde, hasta, dir], i) => {
+      const sueno = o.lados[i].sueno, largo = (hasta - desde) * dir * Math.max(0, 1 - sueno * 2.5);
+      if (largo > 4) {
+        const punta = desde + dir * largo, base = desde + dir * Math.max(0, largo - 24);
+        linea([[desde, o.y - 8], [base, o.y - 9], [punta, o.y + 2], [base, o.y + 8], [desde, o.y + 8]]); g.closePath();
+        g.fillStyle = sueno ? '#8d6ad6' : '#d4fbf5'; g.fill(); trazo(sueno ? '#c39bff' : '#4fe0d0', 2);
+      }
+      linea([[desde + dir * 6, o.y - 14], [desde + dir * 6, o.y + 14]]); trazo(sueno ? '#c39bff' : '#ffd166', 4);
+      if (sueno && sueno < 1.1) {
+        g.globalAlpha = 1 - sueno / 1.1; g.fillStyle = '#f6e7f2'; g.font = '18px "Share Tech Mono", monospace';
+        g.fillText('z', desde + dir * 22, o.y - 12 - sueno * 24); g.globalAlpha = 1;
+      }
+    });
+  }
+
+  function ondas() {
+    e.ondas.forEach(w => {
+      [0, 1].forEach(k => {
+        g.globalAlpha = Math.max(0, Math.min(1, (230 - w.sube) / 70)) * (1 - k * .55);
+        g.beginPath(); g.arc(w.x, w.y + k * 13 + 14, 20 - k * 4, Math.PI * 1.22, Math.PI * 1.78); trazo('#ff5fa8', 3.5);
+      });
+    });
+    g.globalAlpha = 1;
   }
 
   function nave() {
@@ -503,9 +640,10 @@ const VIAJE = (() => {
     paredes();
     e.obs.forEach(o => {
       if (e.enigma > 0 && o.tipo !== 'lumella') g.globalAlpha = .45;
-      obstaculo(o); g.globalAlpha = 1;
+      if (e.palo && o.tipo !== 'lumella') filo(o); else obstaculo(o);
+      g.globalAlpha = 1;
     });
-    if (e.etapa === 18 && !e.marea) {
+    if (!e.palo && e.etapa === 18 && !e.marea) {
       const luz = g.createRadialGradient(e.x, navY(), 70, e.x, navY(), 300);
       luz.addColorStop(0, 'rgba(0,0,0,0)'); luz.addColorStop(1, 'rgba(0,0,0,.93)');
       g.fillStyle = luz; g.fillRect(0, 0, W, H);
@@ -513,6 +651,7 @@ const VIAJE = (() => {
     estertor();
     if (e.marea > 0) anillos(e.marea, '#4fe0d0');
     if (e.ronroneo > 0) anillos(e.ronroneo, '#ff5fa8');
+    if (e.palo) ondas();
     nave();
     orbita();
     companero();
@@ -582,18 +721,19 @@ const VIAJE = (() => {
       parar(); dedo = null;
       clave = opciones.hueso; figura = new Path2D(HUESOS[clave].d); cbs = opciones;
       e = nuevo(opciones);
-      medir(); SONIDO.modo('juego'); informar(); seguir();
+      pal = e.palo ? e.palo.paleta : propio;
+      medir(); SONIDO.modo(e.palo ? e.palo.id : 'juego'); informar(); seguir();
     },
     pausar: parar,
     seguir,
     usarLuna,
-    terminar() { parar(); e = null; g.clearRect(0, 0, W, H); },
-    color(p) { pal = p; if (e && !corriendo) pintar(); },
+    terminar() { parar(); e = null; pal = propio; g.clearRect(0, 0, W, H); },
+    color(p) { propio = p; if (!e || !e.palo) pal = p; if (e && !corriendo) pintar(); },
     etapa: () => e ? e.etapa : 0,
     estado: () => e && { luna: e.luna, sobra: e.sobra, llenas: e.llenas, roja: e.roja, revivio: e.revivio },
     radar: () => e && {
-      etapa: Math.max(0, e.etapa), segundos: Math.max(0, Math.ceil(FINAL * SEG_ETAPA - e.reloj)),
-      respiri: Math.max(0, Math.ceil((FINAL * SEG_ETAPA - e.reloj) / RESPIRO)),
+      etapa: Math.max(0, e.etapa), segundos: Math.max(0, Math.ceil(duracion() - e.reloj)),
+      respiri: Math.max(0, Math.ceil((duracion() - e.reloj) / RESPIRO)), palo: e.palo,
       estertor: e.estertor, latidos: e.estertor >= AVISO ? 1 : Math.ceil((100 - e.estertor) / 25), luna: e.luna, llena: LLENA
     }
   };

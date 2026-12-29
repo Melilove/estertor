@@ -77,8 +77,21 @@ const PODERES = [
   { nombre: 'Marea', texto: 'atrae las Lumellas y aclara La Luna' },
   { nombre: 'Enigma', texto: 'detiene los obstáculos un momento' },
   { nombre: 'Otra vida', texto: 'con la luna llena te revive, una vez' },
-  { nombre: 'Órbita', texto: 'te cuida del próximo golpe' }
+  { nombre: 'Órbita', texto: 'te cuida del próximo golpe' },
+  { nombre: 'Aguijón', texto: 'por un momento ronroneas de a tres ondas' } // Spina
 ];
+
+// La Porta Rossa: cada palo va del As al Re. Por ahora está construido Spade.
+const CARTAS = ['As', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci', 'Fante', 'Cavaliere', 'Regina', 'Re'];
+const SEG_CARTA = 7.5, CARTA_PUNTO = 10; // el Fante guarda el punto de retorno
+const PALOS = [
+  { id: 'spade', nombre: 'Spade', es: 'espadas', color: '#4fe0d0', melodia: 'La Lama',
+    paleta: { b: '#100a22', c1: '#2a1b47', c2: '#2f8f8a', c3: '#d4fbf5' } },
+  { id: 'coppe', nombre: 'Coppe', es: 'copas', color: '#ff5fa8', melodia: 'La Corrente' },
+  { id: 'bastoni', nombre: 'Bastoni', es: 'bastos', color: '#ff6b6b', melodia: 'Il Falò' },
+  { id: 'denari', nombre: 'Denari', es: 'oros', color: '#ffd166', melodia: "L'Oro lento" }
+];
+const carta = (n, palo) => CARTAS[n] + ' di ' + palo.nombre;
 
 // Lo que se cuenta de cada gato cuando se le visita en Bellisimalandia, en el mismo orden.
 const FICHAS_GATOS = [
@@ -89,7 +102,9 @@ const FICHAS_GATOS = [
   { apodo: 'Brace', arcano: 20, lugar: 'la pista de brasas', gusta: 'el bajo a todo volumen',
     historia: 'Se apagó tres veces y volvió tres veces, cada vez con una cola más. Ronronea a 112, igual que los parlantes.' },
   { apodo: 'Nanna', arcano: 17, lugar: 'el jardín en órbita', gusta: 'dormir 11 horas y soñar otras 11',
-    historia: 'Sueña con un ojo entreabierto. Su anillo gira despacio, abraza tu nave y la mantiene a salvo.' }
+    historia: 'Sueña con un ojo entreabierto. Su anillo gira despacio, abraza tu nave y la mantiene a salvo.' },
+  { apodo: 'Spina', carta: 'Regina di Spade', lugar: 'el jardín de los cristales', gusta: 'guardar perlitas entre los cristales',
+    historia: 'Lleva una perlita en la punta del aguijón para no pinchar a nadie. Renació trece veces y todavía se sonroja cuando ronronea.' }
 ];
 
 // La nave original. No la entrega el ritual.

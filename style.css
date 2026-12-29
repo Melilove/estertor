@@ -112,6 +112,25 @@ button.peligro { background: var(--c2); }
 #hogar button.rosa { background: #ff5fa8; color: #160d2b; }
 #hog-texto { font-size: 14px; color: #ffd166; }
 
+/* La Porta Rossa */
+button.roja { border: 2px solid #ff5fa8; background: #d42b3c; color: #fff3ee; }
+#hogar button.roja { color: #fff3ee; }
+#porta, #rescate { background: #160d2b; color: #f6e7f2; }
+#porta button, #rescate button { color: #f6e7f2; border-color: #ff5fa8; }
+#rescate button.principal { background: #ff5fa8; color: #160d2b; }
+#rescate h1 { color: #ff6b6b; }
+#res-poder { color: #ffd166; }
+.palos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; margin: auto 0; }
+.palo { border: 2px solid var(--palo); border-radius: 14px; padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+#porta button.palo { border-color: var(--palo); border-radius: 14px; }
+.palo svg { width: 62px; height: 62px; }
+.palo b { font-weight: 400; font-size: 17px; color: var(--palo); }
+.palo small { font-size: 11px; line-height: 1.4; }
+div.palo { opacity: .4; }
+#juego.spade { --b: #100a22; --c1: #2a1b47; --c2: #2f8f8a; --c3: #d4fbf5; color: var(--c3); }
+.late { animation: late 1.8s ease-in-out infinite; }
+@keyframes late { 50% { opacity: .5; } }
+
 #aviso { position: absolute; z-index: 5; left: 50%; top: 76px;transform: translateX(-50%); background: var(--c1); border-radius: 8px; padding: 8px 14px; font-size: 13px; width: max-content; max-width: 90%; text-align: center; pointer-events: none; }
 #aviso:empty { display: none; }
 

@@ -63,18 +63,50 @@ const SONIDO = (() => {
     [220, 261.6, 329.6].forEach(f => osc('sawtooth', f * 1.003, t, dur, filtro('lowpass', 900, 1, env(t, vol, dur, salida, dur * .5))));
   }
 
+  // --- La Porta Rossa ---
+  function caja(t, p) {
+    soplo(t, .16, filtro('bandpass', 1900, .8, env(t, p, .16)));
+    osc('triangle', 185, t, .1, env(t, p * .7, .1));
+  }
+  // filos: tres sierras en quinta, cortadas en seco
+  function filo(t, f, dur, vol) {
+    const b = filtro('lowpass', 2200, 1, env(t, vol, dur, dist));
+    [f, f * 1.498, f * 2.004].forEach(x => osc('sawtooth', x, t, dur, b));
+  }
+  const SEMI = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
+  const notas = texto => texto.trim().split(/\s+/).map(x => x === '.' ? 0 : 440 * Math.pow(2, (SEMI[x.slice(0, -1)] + 12 * (+x.slice(-1) + 1) - 69) / 12));
+  const LAMA_SUAVE = notas('A4 . Bb4 . C#5 . . Bb4 A4 . . . E4 . . . F4 . E4 . C#5 . . D5 C#5 . Bb4 . A4 . . .');
+  const LAMA_FILO = notas('A2 A2 . A2 . . Bb2 . A2 A2 . . D3 . C#3 . A2 A2 . A2 . . F3 . E3 . . D3 . C#3 Bb2 .');
+  // La Lama (Spade): susurra dos compases y corta en los otros dos.
+  function lama(t, sd, s, n) {
+    const i = paso % 32;
+    if (Math.floor(paso / 16) % 4 < 2) {
+      if (s % 8 === 0) bombo(t, .45 + n * .2);
+      if (s % 4 === 2) plato(t, .05, .05);
+      if (LAMA_SUAVE[i]) nota(t, LAMA_SUAVE[i], .12);
+      if (i === 0) colchon(t, sd * 30, .02);
+    } else {
+      if (LAMA_FILO[i]) filo(t, LAMA_FILO[i], sd * 1.3, .13);
+      if (s % 4 === 0 || s === 14) bombo(t, .7 + n * .15);
+      if (s === 4 || s === 12) caja(t, .4);
+      if (s % 2 === 0) plato(t, .07, .04);
+    }
+  }
+
   function secuencia() {
     if (!ctx || ctx.state !== 'running') return;
     if (prox < ctx.currentTime) prox = ctx.currentTime + .03;
     while (prox < ctx.currentTime + .12) {
       suave += (peligro - suave) * .05;
-      const n = modo === 'juego' ? suave : 0;
-      const bpm = modo === 'juego' ? 112 + 12 * n : modo === 'hogar' ? 100 : 66;
+      const n = modo === 'juego' || modo === 'spade' ? suave : 0;
+      const bpm = modo === 'juego' ? 112 + 12 * n : modo === 'spade' ? 124 : modo === 'hogar' ? 100 : 66;
       const sd = 60 / bpm / 4, s = paso % 16, t = prox;
       if (s === 0 && modo !== 'hogar') respiro(t, sd * 6, 800, .12 + n * .2);
       if (s === 8 && modo !== 'hogar') respiro(t, sd * 7, 500, .16 + n * .25);
       if (modo === 'menu') {
         if (s === 0 || s === 8) { latido(t, .5); latido(t + sd * .8, .34); }
+      } else if (modo === 'spade') {
+        lama(t, sd, s, n);
       } else if (modo === 'juego') {
         if (s % 4 === 0) bombo(t, .55 + n * .2);
         if (s % 4 === 2) plato(t, .1 + n * .06, .07);
@@ -106,6 +138,7 @@ const SONIDO = (() => {
     else if (tipo === 'luz') [880, 1318.5, 1760].forEach((f, i) => nota(t + i * .06, f, .1));
     else if (tipo === 'fenix') [220, 330, 440, 660, 880].forEach((f, i) => nota(t + i * .11, f, .14));
     else if (tipo === 'mano') soplo(t, .4, filtro('bandpass', 600, 8, env(t, .35, .4)));
+    else if (tipo === 'dormir') [784, 523.3].forEach((f, i) => nota(t + i * .08, f, .07));
     else if (tipo === 'ultimo') { latido(t, .7); latido(t + .18, .45); }
     else if (tipo === 'punto') [659.3, 987.8, 1318.5].forEach((f, i) => nota(t + i * .16, f, .16));
     else if (tipo === 'luna') [523.3, 784].forEach((f, i) => nota(t + i * .1, f, .13));
@@ -119,7 +152,7 @@ const SONIDO = (() => {
 
   return {
     iniciar() { preparar(); if (ctx && ctx.state === 'suspended') ctx.resume(); },
-    modo(m) { modo = m; paso = 0; if (m !== 'juego') { peligro = 0; suave = 0; } },
+    modo(m) { modo = m; paso = 0; if (m !== 'juego' && m !== 'spade') { peligro = 0; suave = 0; } },
     peligro(x) { peligro = Math.max(0, Math.min(1, x)); },
     activar(si) { activo = si; if (salida) salida.gain.value = si ? .8 : 0; },
     pausar() { if (ctx) ctx.suspend(); },

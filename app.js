@@ -8,7 +8,9 @@
 
   // Naves: 'principal', 'eco-…' y 'afelio'. Los avances son de la persona, no de cada nave.
   let datos = { naves: [], activa: null, color: 'visceral', sonido: true, llegadas: 0, punto: 0, viaje: null,
-    gato: null, guiado: false, viajes: 0, lejos: null, lumellas: 0, aliadas: [] };
+    gato: null, guiado: false, viajes: 0, lejos: null, lumellas: 0, aliadas: [],
+    // La Porta Rossa: gatas rescatadas, punto de retorno del palo y quién acompaña.
+    rescatadas: 0, puntoPalo: 0, viajePalo: null, gataPalo: null, guiadoPorta: false };
   try { Object.assign(datos, JSON.parse(localStorage.getItem(LLAVE)) || {}); } catch {}
   const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(datos)); } catch {} };
 
@@ -52,7 +54,7 @@
     return f;
   };
 
-  const pantallas = ['inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'aliada'];
+  const pantallas = ['inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada'];
   let enEspera = null; // versión nueva ya descargada
   // El aviso de versión nueva solo aparece en el inicio, para no interrumpir un viaje.
   const pintarNueva = () => $('nueva').hidden = !(enEspera && !$('inicio').hidden);
@@ -84,6 +86,7 @@
     if (n) $('ini-ficha').innerHTML = `${arcano(n.arcano)}<br>sello ${n.sello}<br>Tornami, Fenira`;
     $('despertar').textContent = n && datos.punto ? 'despertar en ' + romano(datos.punto) : 'despertar';
     $('mi-nave').hidden = $('mis-gatos').hidden = !n;
+    $('ini-puerta').hidden = !(n && reunidos() >= 4);
     mostrar('inicio');
   }
 
@@ -178,22 +181,120 @@
     if (!activa()) return ritual('principal');
     if (reunidos() || datos.punto) zarpe(); else zarpar();
   }
+  // Un botón por cada gato que puede acompañar.
+  function compania(cuales, elegido, alElegir) {
+    $('zar-gatos').replaceChildren(...cuales.map(i => {
+      const b = boton('', 'compania', () => alElegir(i));
+      b.setAttribute('aria-pressed', elegido === i);
+      const dibujo = el('span', 'mini'); dibujo.innerHTML = ARTE.gato(i);
+      const texto = el('span');
+      texto.append(el('b', '', ARTE.gatos[i].nombre), el('small', '', PODERES[i].nombre + ': ' + PODERES[i].texto));
+      b.append(dibujo, texto);
+      return b;
+    }));
+  }
   function zarpe() {
     const k = reunidos();
     if (k && (datos.gato === null || datos.gato >= k)) datos.gato = k - 1;
     $('zar-titulo').textContent = k ? '¿Quién te acompaña?' : 'La nave recuerda.';
-    $('zar-gatos').replaceChildren(...ARTE.gatos.slice(0, k).map((g, i) => {
-      const b = boton('', 'compania', () => { datos.gato = i; guardar(); zarpe(); });
-      b.setAttribute('aria-pressed', datos.gato === i);
-      const dibujo = el('span', 'mini'); dibujo.innerHTML = ARTE.gato(i);
-      const texto = el('span');
-      texto.append(el('b', '', g.nombre), el('small', '', PODERES[i].nombre + ': ' + PODERES[i].texto));
-      b.append(dibujo, texto);
-      return b;
-    }));
+    compania([...Array(k).keys()], datos.gato, i => { datos.gato = i; guardar(); zarpe(); });
     $('zar-ir').textContent = datos.punto ? 'zarpar desde ' + romano(datos.punto) : 'zarpar';
+    $('zar-cero').textContent = 'empezar desde 0';
     $('zar-cero').hidden = !datos.punto;
+    $('zar-ir').onclick = () => { SONIDO.iniciar(); zarpar(); };
+    $('zar-cero').onclick = () => { datos.punto = 0; SONIDO.iniciar(); zarpar(); };
     mostrar('zarpe');
+  }
+
+  // ---------- La Porta Rossa ----------
+  const SIGNOS = {
+    spade: '<path d="M0-26V12M-10 12h20M0 12v12"/>',
+    coppe: '<path d="M-18-24h36C18-4 8 4 0 4S-18-4-18-24ZM0 4v18M-12 24h24"/>',
+    bastoni: '<path d="M-10 24L8-24M0-2q-10-4-14-14M2-8q12 0 16-10"/>',
+    denari: '<circle r="24"/><circle r="13"/><path d="M0-8Q0 0 8 0Q0 0 0 8Q0 0-8 0Q0 0 0-8Z"/>'
+  };
+  const spade = PALOS[0];
+  function porta() {
+    if (reunidos() < 4) return inicio();
+    SONIDO.modo('hogar');
+    $('por-palos').replaceChildren(...PALOS.map((p, i) => {
+      // Por ahora solo Spade está construido.
+      const c = i === 0 ? boton('', 'palo', zarpePalo) : el('div', 'palo');
+      c.style.setProperty('--palo', p.color);
+      c.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true" fill="none" stroke="${p.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${SIGNOS[p.id]}</svg>`;
+      c.append(el('b', '', p.nombre), el('small', '', p.es + ' · ♪ ' + p.melodia),
+        el('small', '', i ? 'llega pronto' : datos.rescatadas ? 'Spina ya está en casa' : 'del As al Re · entrar'));
+      return c;
+    }));
+    mostrar('porta');
+  }
+
+  function zarpePalo() {
+    const cuales = datos.rescatadas ? [0, 1, 2, 3, 4] : [0, 1, 2, 3];
+    if (!cuales.includes(datos.gataPalo)) datos.gataPalo = cuales.includes(datos.gato) ? datos.gato : 3;
+    $('zar-titulo').textContent = 'Spade · ¿quién ronronea contigo?';
+    compania(cuales, datos.gataPalo, i => { datos.gataPalo = i; guardar(); zarpePalo(); });
+    $('zar-ir').textContent = datos.puntoPalo ? 'entrar desde el Fante' : 'entrar a Spade';
+    $('zar-cero').textContent = 'empezar desde el As';
+    $('zar-cero').hidden = !datos.puntoPalo;
+    $('zar-ir').onclick = () => { SONIDO.iniciar(); zarparPalo(); };
+    $('zar-cero').onclick = () => { datos.puntoPalo = 0; SONIDO.iniciar(); zarparPalo(); };
+    mostrar('zarpe');
+  }
+
+  function zarparPalo() {
+    const n = activa();
+    const prueba = local ? Math.min(CARTAS.length - 1, Number(new URLSearchParams(location.search).get('etapa')) || 0) : 0;
+    if (!datos.puntoPalo) datos.viajePalo = null;
+    mostrar('juego');
+    $('juego').classList.add('spade');
+    $('susurro').style.opacity = 0;
+    VIAJE.empezar({
+      palo: spade, hueso: n.hueso, nombre: n.nombre,
+      etapa: prueba || datos.puntoPalo,
+      gato: datos.gataPalo, gatos: 4, retrato: retrato(datos.gataPalo),
+      viaje: datos.viajePalo,
+      guiar: !datos.guiadoPorta,
+      alEtapa: c => $('etapa').textContent = carta(c, spade),
+      alRespiro: r => $('respiri').textContent = r + ' respiri a Spina',
+      alLuna: pintarLuna,
+      susurro,
+      punto: p => { datos.puntoPalo = p; datos.viajePalo = VIAJE.estado(); guardar(); },
+      lumella: () => datos.lumellas++,
+      guiaLista: () => { datos.guiadoPorta = true; guardar(); },
+      llegada: rescate,
+      caida: caidaPalo
+    });
+    datos.viajePalo = VIAJE.estado();
+    guardar();
+  }
+
+  function caidaPalo(n) {
+    datos.viajePalo = datos.puntoPalo ? VIAJE.estado() : null;
+    guardar();
+    SONIDO.modo('menu'); SONIDO.efecto('fenix');
+    $('per-fenix').innerHTML = ARTE.fenix(activa().hueso);
+    $('per-etapa').textContent = 'caíste en ' + carta(n, spade);
+    $('per-punto').textContent = datos.puntoPalo ? 'último punto: ' + carta(datos.puntoPalo, spade) : 'el punto de retorno está en el ' + carta(CARTA_PUNTO, spade);
+    $('renacer').textContent = datos.puntoPalo ? 'renacer en el Fante' : 'volver a empezar';
+    $('desde-cero').hidden = !datos.puntoPalo;
+    $('renacer').onclick = () => { SONIDO.iniciar(); zarparPalo(); };
+    $('desde-cero').onclick = () => { datos.puntoPalo = 0; SONIDO.iniciar(); zarparPalo(); };
+    VIAJE.terminar();
+    mostrar('perdida');
+  }
+
+  function rescate() {
+    const nueva = !datos.rescatadas;
+    datos.rescatadas = Math.max(1, datos.rescatadas); datos.puntoPalo = 0; datos.viajePalo = null;
+    if (nueva) datos.gataPalo = 4; // la recién llegada quiere acompañar
+    guardar();
+    SONIDO.modo('hogar'); SONIDO.efecto('ronroneo');
+    $('res-escena').innerHTML = ARTE.habitat(4, 0);
+    $('res-historia').textContent = FICHAS_GATOS[4].historia;
+    $('res-poder').textContent = PODERES[4].nombre + ': ' + PODERES[4].texto;
+    VIAJE.terminar();
+    mostrar('rescate');
   }
 
   // ---------- Viaje ----------
@@ -238,6 +339,7 @@
     if (!datos.punto) datos.viaje = null; // desde el comienzo es otro viaje
     if (!datos.viaje) datos.viajes++;
     mostrar('juego');
+    $('juego').classList.remove('spade');
     $('susurro').style.opacity = 0;
     VIAJE.empezar({
       hueso: n.hueso, nombre: n.nombre,
@@ -270,6 +372,8 @@
     $('per-punto').textContent = datos.punto ? 'último punto: ' + arcano(datos.punto) : 'el primer punto de retorno está en ' + arcano(PUNTOS[0]);
     $('renacer').textContent = datos.punto ? 'renacer en ' + romano(datos.punto) : 'volver a empezar';
     $('desde-cero').hidden = !datos.punto;
+    $('renacer').onclick = () => { SONIDO.iniciar(); zarpar(); };
+    $('desde-cero').onclick = () => { datos.punto = 0; SONIDO.iniciar(); zarpar(); };
     VIAJE.terminar();
     mostrar('perdida');
   }
@@ -283,6 +387,8 @@
     $('hog-carta').innerHTML = ARTE.hogar(activa().hueso, k, nuevo ? k - 1 : -1);
     $('hog-texto').textContent = activa().nombre + ', estás en casa. ' +
       (nuevo ? 'Llegó ' + FICHAS_GATOS[k - 1].apodo + ', ' + ARTE.gatos[k - 1].nombre + ' (' + k + ' de 4).' : 'Los cuatro gatos te esperaban.');
+    $('hog-puerta').hidden = k < 4;
+    $('hog-espera').hidden = k >= 4;
     VIAJE.terminar();
     mostrar('hogar');
   }
@@ -305,11 +411,11 @@
     let s = '<g fill="none" stroke="var(--c1)" stroke-width="1.4"><circle cx="80" cy="80" r="74"/><circle cx="80" cy="80" r="50"/><circle cx="80" cy="80" r="26"/><path d="M80 6v148M6 80h148"/></g>';
     const barrido = 'style="transform-origin:80px 80px"';
     s += `<path class="barrido" ${barrido} d="M80 80L132 28" stroke="var(--c2)" stroke-width="1.5"/>`;
-    s += '<circle cx="80" cy="14" r="6" fill="#ff5fa8"/><text x="90" y="17" fill="#ff5fa8">casa</text>';
-    const p = PUNTOS.find(x => x > r.etapa);
+    s += `<circle cx="80" cy="14" r="6" fill="#ff5fa8"/><text x="90" y="17" fill="#ff5fa8">${r.palo ? 'Spina' : 'casa'}</text>`;
+    const p = r.palo ? (r.etapa < CARTA_PUNTO ? CARTA_PUNTO : 0) : PUNTOS.find(x => x > r.etapa);
     if (p) {
-      const y = 80 - 66 * (p - r.etapa) / (21 - r.etapa);
-      s += `<path d="M80 ${y - 6}l5 6-5 6-5-6z" fill="#ffd166"/><text x="90" y="${y + 4}" fill="#ffd166">${romano(p)}</text>`;
+      const y = 80 - 66 * (p - r.etapa) / ((r.palo ? CARTAS.length : 21) - r.etapa);
+      s += `<path d="M80 ${y - 6}l5 6-5 6-5-6z" fill="#ffd166"/><text x="90" y="${y + 4}" fill="#ffd166">${r.palo ? 'Fante' : romano(p)}</text>`;
     }
     datos.aliadas.slice(0, 6).forEach((a, i) => {
       const [x, y] = [[34, 52], [128, 92], [30, 104], [122, 50], [52, 34], [108, 122]][i];
@@ -325,15 +431,17 @@
     if (!detener()) return;
     const r = VIAJE.radar(), n = activa(), k = reunidos();
     const sigue = PUNTOS.find(x => x > r.etapa);
+    const proximo = r.palo ? (r.etapa < CARTA_PUNTO ? carta(CARTA_PUNTO, r.palo) : 'Spina') : sigue ? arcano(sigue) : 'Bellisimalandia';
+    const gata = r.palo ? datos.gataPalo : datos.gato;
     $('rad-titulo').textContent = 'radar de ' + n.nombre;
     $('rad-dibujo').innerHTML = dibujoRadar(r);
     $('rad-datos').replaceChildren(
-      dato('a casa', r.respiri + ' respiri'),
+      dato(r.palo ? 'hasta Spina' : 'a casa', r.respiri + ' respiri'),
       dato('tiempo', reloj2(r.segundos)),
-      dato('próximo punto', sigue ? arcano(sigue) : 'Bellisimalandia'),
+      dato('próximo punto', proximo),
       dato('latidos', r.latidos + ' de 4'),
       dato('luna', k ? r.luna + ' de ' + r.llena : 'dormida'),
-      dato('a bordo', k && datos.gato !== null ? ARTE.gatos[datos.gato].nombre : 'nadie aún'),
+      dato('a bordo', k && gata !== null ? ARTE.gatos[gata].nombre : 'nadie aún'),
       dato('naves aliadas', datos.aliadas.length ? datos.aliadas.map(a => a.nombre).join(', ') : 'sin señal')
     );
     mostrar('radar');
@@ -376,6 +484,7 @@
       dato('viajes', datos.viajes), dato('llegadas', datos.llegadas),
       dato('lo más lejos', datos.lejos === null ? 'sin registro' : arcano(datos.lejos)),
       dato('Lumellas', datos.lumellas), dato('gatos', reunidos() + ' de 4'));
+    if (reunidos() >= 4) historia.append(dato('rescatadas tras la puerta', datos.rescatadas + ' de 4'));
     cuerpo.push(historia);
 
     const otras = datos.naves.filter(x => x.id === 'principal' || x.id === 'afelio').filter(x => x.id !== n.id);
@@ -409,16 +518,20 @@
   function verGatos(volverA) {
     regreso = volverA;
     const k = reunidos();
-    $('gat-cuenta').textContent = 'mis gatos · ' + k + ' de 4';
-    $('gat-lista').replaceChildren(...ARTE.gatos.map((g, i) => {
+    // Spina (la quinta) aparece cuando la puerta roja ya está abierta.
+    const lista = ARTE.gatos.slice(0, k >= 4 ? 5 : 4);
+    const esta = i => i < 4 ? i < k : datos.rescatadas > 0;
+    $('gat-cuenta').textContent = 'mis gatos · ' + lista.filter((_, i) => esta(i)).length + ' de ' + lista.length;
+    $('gat-lista').replaceChildren(...lista.map((g, i) => {
       // Los que ya llegaron se pueden visitar; los demás son solo sombra.
-      const c = i < k ? boton('', 'gato', () => visitar(i, () => mostrar('gatos'))) : el('div', 'gato sombra');
+      const c = esta(i) ? boton('', 'gato', () => visitar(i, () => mostrar('gatos'))) : el('div', 'gato sombra');
       const dibujo = el('span'); dibujo.innerHTML = ARTE.gato(i);
-      c.append(dibujo, el('b', '', i < k ? FICHAS_GATOS[i].apodo : 'por llegar'));
-      if (i < k) c.append(el('small', '', g.nombre));
-      c.append(el('small', '', i < k ? PODERES[i].nombre + ': ' + PODERES[i].texto : '?'));
+      c.append(dibujo, el('b', '', esta(i) ? FICHAS_GATOS[i].apodo : i < 4 ? 'por llegar' : 'tras la puerta roja'));
+      if (esta(i)) c.append(el('small', '', g.nombre));
+      c.append(el('small', '', esta(i) ? PODERES[i].nombre + ': ' + PODERES[i].texto : '?'));
       return c;
     }));
+    $('gat-nota').textContent = (k < 4 ? 'Cada llegada a Bellisimalandia trae uno.' : 'Tras la puerta roja hay más.') + ' Toca uno para visitarlo.';
     mostrar('gatos');
   }
 
@@ -429,7 +542,7 @@
     const f = FICHAS_GATOS[i];
     $('hab-nombre').textContent = f.apodo;
     $('hab-titulo').textContent = ARTE.gatos[i].nombre + ' · ' + f.lugar;
-    $('hab-ficha').replaceChildren(dato('arcano', arcano(f.arcano)), dato('poder', PODERES[i].nombre), dato('le gusta', f.gusta));
+    $('hab-ficha').replaceChildren(f.carta ? dato('carta', f.carta) : dato('arcano', arcano(f.arcano)),dato('poder', PODERES[i].nombre), dato('le gusta', f.gusta));
     $('hab-historia').textContent = f.historia;
     posar(0);
     mostrar('habitat');
@@ -449,6 +562,7 @@
   $('hab-volver').onclick = () => salirVisita();
   // En la carta de Bellisimalandia, cada gatito abre su hábitat.
   function elegirEnCarta(ev) {
+    if (ev.target.closest('[data-puerta]')) return porta();
     const zona = ev.target.closest('[data-gato]');
     if (zona) visitar(Number(zona.dataset.gato), cartaHogar);
   }
@@ -518,10 +632,9 @@
 
   $('despertar').onclick = () => { SONIDO.iniciar(); preparar(); };
   $('zarpar').onclick = () => { SONIDO.iniciar(); preparar(); };
-  $('zar-ir').onclick = () => { SONIDO.iniciar(); zarpar(); };
-  $('zar-cero').onclick = () => { datos.punto = 0; SONIDO.iniciar(); zarpar(); };
-  $('renacer').onclick = () => { SONIDO.iniciar(); zarpar(); };
-  $('desde-cero').onclick = () => { datos.punto = 0; SONIDO.iniciar(); zarpar(); };
+  $('ini-puerta').onclick = $('hog-puerta').onclick = () => { SONIDO.iniciar(); porta(); };
+  $('res-visitar').onclick = () => visitar(4, () => mostrar('rescate'));
+  $('res-volver').onclick = porta;
   $('viajar').onclick = () => { SONIDO.iniciar(); preparar(); };
   $('mi-nave').onclick = () => { regreso = inicio; verNave(); };
   $('mis-gatos').onclick = () => verGatos(inicio);
