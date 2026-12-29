@@ -23,6 +23,8 @@ const VIAJE = (() => {
     return 46 + 26 * Math.sin(u / 130) + 12 * Math.sin(u / 53);
   };
   const navY = () => H - 180;
+  // Dónde está la nave en la pantalla: fija al subir, libre al saltar entre anillos.
+  const posY = () => e.cp ? e.cp.y - e.cp.cam : navY();
   // Segundos que dura el viaje: los arcanos mayores o un palo de la puerta roja.
   const duracion = () => e.palo ? CARTAS.length * SEG_CARTA : FINAL * SEG_ETAPA;
 
@@ -41,6 +43,7 @@ const VIAJE = (() => {
   function nuevo(o) {
     const etapa = o.etapa || 0, v = o.viaje || {}, palo = o.palo || null;
     return { t: 0, reloj: etapa * (palo ? SEG_CARTA : SEG_ETAPA), etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
+      cp: palo && palo.id === 'coppe' ? nuevoCoppe(etapa) : null, presagio: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: !palo && etapa >= 13, otra: 5,
       palo, ondas: [], cargas: CARGAS, pulso: 0, espera: 0, aguijon: 0,
       nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
@@ -187,7 +190,7 @@ const VIAJE = (() => {
 
   // Avisa a la pantalla solo cuando cambian los respiri o la luna.
   function informar() {
-    const respiri = Math.ceil((duracion() - e.reloj) / RESPIRO);
+    const respiri = e.cp ? anillosQueFaltan() : Math.ceil((duracion() - e.reloj) / RESPIRO);
     if (respiri !== e.visto.respiri) { e.visto.respiri = respiri; cbs.alRespiro && cbs.alRespiro(respiri); }
     if (e.luna !== e.visto.luna) { e.visto.luna = e.luna; cbs.alLuna && cbs.alLuna(e.luna, e.gatos > 0); }
   }
@@ -217,9 +220,8 @@ const VIAJE = (() => {
       e.cartel = 2.2; SONIDO.efecto('punto'); cbs.punto && cbs.punto(n);
       susurrar('Fante di ' + e.palo.nombre, 'desde aquí renacerás');
     }
-    if (n === 0) susurrar('La Porta Rossa', 'Spina te espera');
-    if (n === 3) susurrar('Forbici', 'los filos se cierran');
-    if (n === 12) susurrar('La Regina', 'Spina está muy cerca');
+    const dicho = e.palo.susurros[n];
+    if (dicho) susurrar(...dicho);
   }
 
   // La soñadora recibe el golpe en lugar de la nave.
@@ -261,7 +263,11 @@ const VIAJE = (() => {
     e.luna = 0; e.sobra = 0;
     if (e.gato === 0) { e.marea = 6; e.chispa = 0; SONIDO.efecto('marea'); susurrar('Marea', 'las Lumellas vienen a ti'); }
     else if (e.gato === 1) { e.enigma = 3; SONIDO.efecto('enigma'); susurrar('Enigma', 'todo se detiene'); }
-    else if (e.gato === 4) { e.aguijon = 6; SONIDO.efecto('ronroneo'); susurrar('Aguijón', 'tres ondas a la vez'); }
+    else if (e.gato === 4) {
+      SONIDO.efecto('ronroneo');
+      if (e.cp) { dormirCriaturas(3); susurrar('Aguijón', 'tres criaturas se duermen'); }
+      else { e.aguijon = 6; susurrar('Aguijón', 'tres ondas a la vez'); }
+    } else if (e.gato === 5) { e.presagio = 9; SONIDO.efecto('enigma'); susurrar('Presagio', 'ves un poco más allá'); }
     else { e.orbita = true; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora te cuida'); }
     informar();
   }
@@ -272,8 +278,215 @@ const VIAJE = (() => {
   // Lo mismo para la primera visita a la puerta roja.
   const GUIA_PORTA = [[2.8, 'Toca las ondas', 'tu gato ronronea'], [6, 'Ponte bajo un filo', 'y dispara: se duerme'], [9.2, 'Dormido no pica', 'pasa sin miedo']];
 
+  // ---------- Coppe: el impulso de los anillos ----------
+  // La nave gira en el anillo de un planeta; al tocar sale por donde mira y otro anillo la atrapa.
+  const VUELO = 330;
+  const METAS_COPPE = () => CARTAS.length * SALTOS_CARTA;
+  const orbitaDe = p => p.r + 24;
+  const cartaActual = () => Math.max(0, e.etapa);
+  const anillosQueFaltan = () => Math.max(0, METAS_COPPE() - e.cp.p);
+
+  // Los planetas suben en zigzag; entre dos hay una perla (Lumella) y, desde el segundo salto, una criatura.
+  function planeta(mundo, i) {
+    const a = mundo[i - 1];
+    const x = i === 0 ? 180 : (i % 2 ? 250 : 110) + Math.sin(i * 2.7) * 28;
+    const y = i === 0 ? 0 : a.y - 195 - Math.sin(i * 1.9) * 18;
+    const p = { x, y, r: 26 + (i * 7) % 11, perla: null, bicho: null };
+    if (i) {
+      const mx = (a.x + x) / 2, my = (a.y + y) / 2;
+      p.perla = { x: mx, y: my };
+      if (i > 1) p.bicho = { tipo: ['arana', 'boca', 'cola'][(i - 2) % 3], x: mx, y: my, lado: i % 2 ? -1 : 1, fase: i * 1.3, sueno: false };
+    }
+    mundo.push(p);
+  }
+  function nuevoCoppe(etapa) {
+    const mundo = [];
+    while (mundo.length <= METAS_COPPE() + 1) planeta(mundo, mundo.length);
+    const cp = { mundo, p: etapa * SALTOS_CARTA, a: Math.PI / 2, s: 1, vuela: false, x: 0, y: 0, vx: 0, vy: 0, tv: 0, bt: 0, cam: null, giro: 0 };
+    colgar(cp);
+    return cp;
+  }
+  function colgar(cp) {
+    const p = cp.mundo[cp.p];
+    cp.vuela = false;
+    cp.x = p.x + Math.cos(cp.a) * orbitaDe(p); cp.y = p.y + Math.sin(cp.a) * orbitaDe(p);
+    cp.giro = cp.a + (cp.s > 0 ? Math.PI : 0);
+  }
+  // El planeta actual queda sobre el borde de Estertor, con los siguientes a la vista.
+  const camara = cp => cp.mundo[cp.p].y - (H - 215);
+  const impulso = cp => ({ x: cp.x, y: cp.y, vx: -Math.sin(cp.a) * cp.s * VUELO, vy: Math.cos(cp.a) * cp.s * VUELO });
+
+  // Avanza un instante (también dibuja la guía) y dice qué anillo atrapó, si alguno.
+  function volar(v, origen, dt) {
+    const mundo = e.cp.mundo, captura = Math.max(26, 32 - cartaActual() * .5);
+    for (let i = Math.max(0, origen - 1); i <= origen + 2 && i < mundo.length; i++) {
+      if (i === origen) continue;
+      const p = mundo[i], dx = p.x - v.x, dy = p.y - v.y, d = Math.hypot(dx, dy);
+      if (d < orbitaDe(p) + captura) return i;
+      if (d < 170) { const tiron = 26000 / Math.max(60, d); v.vx += dx / d * tiron * dt; v.vy += dy / d * tiron * dt; }
+    }
+    v.x += v.vx * dt; v.y += v.vy * dt;
+    return -1;
+  }
+  function soltar() {
+    if (!corriendo || !e || !e.cp || e.cp.vuela) return;
+    Object.assign(e.cp, impulso(e.cp), { vuela: true, tv: 0 });
+    SONIDO.efecto('onda');
+  }
+  function atrapar(i) {
+    const cp = e.cp, p = cp.mundo[i], rx = cp.x - p.x, ry = cp.y - p.y;
+    cp.s = rx * cp.vy - ry * cp.vx >= 0 ? 1 : -1;
+    cp.a = Math.atan2(ry, rx); cp.p = i; cp.vuela = false;
+    // La criatura que ya pasaste se duerme: nada te ataca por la espalda.
+    cp.mundo.slice(0, i + 1).forEach(q => { if (q.bicho) q.bicho.sueno = true; });
+    const n = Math.floor(i / SALTOS_CARTA);
+    if (n > e.etapa) entrarCarta(n);
+    if (n >= CARTAS.length) { parar(); cbs.llegada && cbs.llegada(); }
+  }
+  // Un golpe en pleno vuelo devuelve la nave al último anillo.
+  function herirCoppe() {
+    if (e.inmune > 0) return;
+    const protegida = e.orbita;
+    dano();
+    if (!protegida && e.cp.vuela) { e.cp.a = Math.PI / 2; colgar(e.cp); }
+  }
+  function dormirCriaturas(cuantas) {
+    e.cp.mundo.slice(e.cp.p + 1).filter(p => p.bicho && !p.bicho.sueno).slice(0, cuantas).forEach(p => p.bicho.sueno = true);
+  }
+  // Las partes de cada criatura que tocan, como círculos.
+  function puntosBicho(b) {
+    const t = e.cp.bt + b.fase;
+    if (b.tipo === 'arana') return [{ x: b.x + Math.sin(t * 1.5) * 95, y: b.y + Math.cos(t * 3) * 16, r: 17 }];
+    const lista = [];
+    if (b.tipo === 'boca') {
+      const x0 = b.lado < 0 ? -6 : 366, largo = 30 + Math.max(0, Math.sin(t * 1.7)) * 140;
+      for (let k = 1; k <= 6; k++) lista.push({ x: x0 - b.lado * largo * k / 6, y: b.y + 36 - Math.sin(k / 6 * Math.PI) * 13, r: k === 6 ? 17 : 6 });
+      return lista;
+    }
+    let x = b.lado < 0 ? -8 : 368, y = b.y - 46;
+    const dir = b.lado < 0 ? .12 : Math.PI - .12;
+    for (let i = 0; i < 12; i++) {
+      const a = dir + Math.sin(t * 2 - i * .35) * .6;
+      x += Math.cos(a) * 13; y += Math.sin(a) * 13;
+      lista.push({ x, y, r: 12 - i * .65, a });
+    }
+    return lista;
+  }
+  function avanzarCoppe(dt) {
+    const cp = e.cp, n = cartaActual();
+    if (e.etapa < 0) entrarCarta(e.inicial);
+    if (cp.cam === null) cp.cam = camara(cp);
+    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'presagio'].forEach(k => e[k] = Math.max(0, e[k] - dt));
+    e.estertor = Math.max(0, e.estertor - BAJA * dt);
+    if (!e.enigma) cp.bt += dt * (1 + n * .045);
+
+    if (cp.vuela) {
+      cp.tv += dt;
+      const i = volar(cp, cp.p, dt);
+      cp.giro = Math.atan2(cp.vy, cp.vx) + Math.PI / 2;
+      if (i >= 0) { atrapar(i); if (!corriendo) return; }
+      else if (cp.tv > 2.2 || cp.x < -30 || cp.x > W + 30 || cp.y - cp.cam > H + 30) {
+        e.inmune = 0; herirCoppe(); // perderse en el vacío también apaga un latido
+        if (cp.vuela) { cp.a = Math.PI / 2; colgar(cp); }
+      }
+    } else {
+      cp.a += cp.s * Math.min(3.15, 2.5 + n * .05) * dt; colgar(cp);
+    }
+
+    for (let i = Math.max(1, cp.p); i <= cp.p + 2 && i < cp.mundo.length; i++) {
+      const p = cp.mundo[i], q = p.perla;
+      if (q) {
+        if (e.marea > 0) { q.x += (cp.x - q.x) * Math.min(1, dt * 2.5); q.y += (cp.y - q.y) * Math.min(1, dt * 2.5); }
+        if (Math.hypot(q.x - cp.x, q.y - cp.y) < 32) {
+          p.perla = null; e.estertor = Math.max(0, e.estertor - LUZ); SONIDO.efecto('luz');
+          cbs.lumella && cbs.lumella(); sumarLuna();
+        }
+      }
+      // En el anillo estás a salvo: las criaturas solo alcanzan la nave en pleno salto.
+      if (cp.vuela && p.bicho && !p.bicho.sueno && !e.enigma && puntosBicho(p.bicho).some(c => Math.hypot(c.x - cp.x, c.y - cp.y) < c.r + 8)) herirCoppe();
+    }
+    cp.cam += (camara(cp) - cp.cam) * Math.min(1, dt * 4);
+    e.x = cp.x;
+    e.gx += (e.x + (e.x > W - 70 ? -43 : 43) - e.gx) * Math.min(1, dt * 6);
+  }
+
+  function criatura(b) {
+    const puntos = puntosBicho(b);
+    g.save();
+    if (b.sueno) g.globalAlpha = .28; else if (e.enigma > 0) g.globalAlpha = .45;
+    if (b.tipo === 'arana') {
+      g.translate(puntos[0].x, puntos[0].y);
+      [-105, -70, -38, 38, 70, 105].forEach((grados, i) => {
+        const r = grados * Math.PI / 180 + Math.sin(e.cp.bt * 9 + i) * .14, q = r - (grados < 0 ? -.7 : .7);
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(Math.sin(r) * 21, -Math.cos(r) * 21, Math.sin(q) * 30, -Math.cos(q) * 30);
+        trazo('#a3303f', 5); trazo('#e0c2ba', 2.4);
+      });
+      ovalo(0, 0, 9, 9, '#e0c2ba', '#a3303f', 2);
+    } else if (b.tipo === 'boca') {
+      const fin = puntos[puntos.length - 1];
+      linea(puntos.map(c => [c.x, c.y])); trazo('#4a121c', 16); trazo('#a3303f', 11); trazo('#e0c2ba', 2);
+      g.translate(fin.x, fin.y); g.rotate(e.cp.bt * .7);
+      for (let k = 0; k < 6; k++) {
+        g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, -4); g.bezierCurveTo(-9, -8, -6, -19, 0, -21); g.bezierCurveTo(6, -19, 9, -8, 0, -4);
+        g.fillStyle = '#a3303f'; g.fill(); trazo('#e0c2ba', .8);
+      }
+      ovalo(0, 0, 8, 8, '#100709', '#e0c2ba', 1.4);
+    } else {
+      puntos.forEach(c => ovalo(c.x, c.y, c.r, c.r, '#2a1b47', '#c39bff', 2));
+      const f = puntos[puntos.length - 1];
+      linea([[f.x - 5, f.y - 5], [f.x + Math.cos(f.a) * 22, f.y + Math.sin(f.a) * 22], [f.x + 5, f.y + 5]]); g.closePath(); g.fillStyle = '#e0c2ba'; g.fill();
+    }
+    g.restore();
+    if (b.sueno) { g.fillStyle = '#f6e7f2'; g.font = '18px "Share Tech Mono", monospace'; g.textAlign = 'center'; g.fillText('z', puntos[0].x + 14, puntos[0].y - 22); }
+  }
+
+  function pintarCoppe() {
+    const cp = e.cp;
+    if (cp.cam === null) cp.cam = camara(cp);
+    g.fillStyle = pal.b; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 46; i++) {
+      g.globalAlpha = .25 + .5 * Math.abs(Math.sin(e.t + i));
+      ovalo((i * 73) % 356 + 2, (((i * 137) % H - cp.cam * .25) % H + H) % H, i % 7 ? 1 : 2, i % 7 ? 1 : 2, i % 3 ? pal.c3 : '#4fe0d0');
+    }
+    g.globalAlpha = 1;
+    g.save(); g.translate(0, -cp.cam);
+    cp.mundo.forEach((p, i) => {
+      if (p.y - cp.cam < -110 || p.y - cp.cam > H + 110) return;
+      const mio = i === cp.p && !cp.vuela, ultimo = i === METAS_COPPE();
+      ovalo(p.x, p.y, p.r, p.r, ultimo ? '#ffd166' : '#4a2c78', '#ff5fa8', 2);
+      ovalo(p.x - p.r * .3, p.y - p.r * .3, p.r * .22, p.r * .22, 'rgba(246,231,242,.25)');
+      g.setLineDash([3, 7]); ovalo(p.x, p.y, orbitaDe(p), orbitaDe(p), null, mio ? '#ffd166' : 'rgba(255,209,102,.4)', mio ? 3 : 1.5); g.setLineDash([]);
+      if (p.perla) ovalo(p.perla.x, p.perla.y + (e.marea > 0 ? 0 : Math.sin(e.t * 2 + i) * 4), 9, 9, '#fff1c9', '#ff5fa8', 2);
+      if (p.bicho) criatura(p.bicho);
+    });
+    // La guía muestra el comienzo del salto: larga al principio y más corta carta a carta.
+    if (!cp.vuela && e.fenix <= 0) {
+      const v = impulso(cp), n = cartaActual(), pasos = e.presagio > 0 ? 66 : n < 5 ? 34 : n < 10 ? 22 : 12;
+      for (let k = 1; k <= pasos; k++) {
+        if (volar(v, cp.p, 1 / 60) >= 0) break;
+        if (k % 4 === 0) ovalo(v.x, v.y, 2.2, 2.2, 'rgba(246,231,242,.6)');
+      }
+    }
+    g.restore();
+  }
+
+  // Presagio en Spade: una línea marca por dónde bajará cada filo.
+  function presagios() {
+    g.setLineDash([3, 8]); g.globalAlpha = .7;
+    e.obs.forEach(o => {
+      if (o.tipo !== 'lama' || o.sueno || o.y > navY()) return;
+      const x = xLama({ ...o, t: o.t + (navY() - o.y) / (155 + Math.max(0, e.etapa) * 7), y: navY() });
+      linea([[x, Math.max(0, o.y + 30)], [x, navY()]]); trazo('#c39bff', 2);
+    });
+    g.globalAlpha = 1; g.setLineDash([]);
+  }
+
+  // Lo mismo para la primera visita a Coppe.
+  const GUIA_COPPE = [[2.4, 'Toca para soltarte', 'sales hacia donde mira la nave'], [6, 'Las perlas', 'son Lumella'], [9.4, 'Cuidado', 'en el salto, las criaturas pican']];
+
   function avanzar(dt) {
     e.t += dt; e.reloj += dt;
+    if (e.cp) { avanzarCoppe(dt); if (corriendo) rematar(dt); return; }
     const fin = e.palo ? CARTAS.length : FINAL;
     const n = Math.min(fin, Math.floor(e.reloj / (e.palo ? SEG_CARTA : SEG_ETAPA)));
     if (n !== e.etapa) e.palo ? entrarCarta(n) : entrarEtapa(n);
@@ -281,7 +494,7 @@ const VIAJE = (() => {
 
     const vel = e.palo ? 155 + n * 7 : 135 + n * 5;
     e.dist += vel * dt;
-    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'aguijon'].forEach(k => e[k] = Math.max(0, e[k] - dt));
+    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'aguijon', 'presagio'].forEach(k => e[k] = Math.max(0, e[k] - dt));
     e.estertor = Math.max(0, e.estertor - BAJA * dt);
     e.x += (e.meta - e.x) * Math.min(1, dt * 18);
     const borde = pared(navY()) + RADIO;
@@ -367,7 +580,11 @@ const VIAJE = (() => {
         if (sacudida.giros.length >= 3 || m.t > 6) soltarMano();
       }
     }
+    rematar(dt);
+  }
 
+  // Lo que se revisa al final de cada cuadro, en cualquier forma de juego.
+  function rematar(dt) {
     if (e.estertor >= 100) {
       if (e.gato === 2 && e.luna >= LLENA && !e.revivio) {
         e.revivio = true; e.luna = 0; e.sobra = 0; e.estertor = REVIVE;
@@ -378,7 +595,7 @@ const VIAJE = (() => {
 
     SONIDO.peligro(e.estertor / 100);
     if (e.estertor >= AVISO && (e.latir -= dt) <= 0) { e.latir = .9; SONIDO.efecto('ultimo'); }
-    const guia = e.palo ? GUIA_PORTA : GUIA;
+    const guia = e.cp ? GUIA_COPPE : e.palo ? GUIA_PORTA : GUIA;
     if (e.guia < guia.length && e.t >= guia[e.guia][0]) {
       susurrar(guia[e.guia][1], guia[e.guia][2]);
       if (++e.guia === guia.length) cbs.guiaLista && cbs.guiaLista();
@@ -534,32 +751,32 @@ const VIAJE = (() => {
   }
 
   function nave() {
-    const h = HUESOS[clave], x = e.x, y = navY() + Math.sin(e.t * 3) * 2, k = .56;
+    const h = HUESOS[clave], x = e.x, y = posY() + (e.cp ? 0 : Math.sin(e.t * 3) * 2), k = e.cp ? .44 : .56;
     const piel = e.piel ? '#ffd166' : pal.c3;
     if (e.inmune > 0 && !e.fenix && Math.floor(e.t * 12) % 2) g.globalAlpha = .4;
-    g.save(); g.translate(x, y); g.scale(k, k); g.translate(-50, -52);
+    g.save(); g.translate(x, y); if (e.cp) g.rotate(e.cp.giro); g.scale(k, k); g.translate(-50, -52);
     g.fillStyle = pal.c1; g.fill(figura);
     g.strokeStyle = piel; g.lineWidth = 3.4; g.lineJoin = 'round'; g.stroke(figura);
     h.huecos.forEach(q => ovalo(q[0], q[1], q[2], q[3], pal.b, piel, 1.6));
     g.restore();
-    const luzX = x + (h.luz[0] - 50) * k, luzY = y + (h.luz[1] - 52) * k, p = Math.sin(e.t * 5);
+    const luzX = e.cp ? x : x + (h.luz[0] - 50) * k, luzY = e.cp ? y : y + (h.luz[1] - 52) * k, p = Math.sin(e.t * 5);
     ovalo(luzX, luzY, 3, 4.4, '#fff3ee');
     ovalo(luzX, luzY, 6.5 + p, 8.5 + p, null, piel, 1);
-    ovalo(luzX, luzY, 30, 34, null, pal.c2, .8);
+    if (!e.cp) ovalo(luzX, luzY, 30, 34, null, pal.c2, .8);
     g.globalAlpha = 1;
   }
 
   // cbs.retrato: el gato elegido, ya dibujado. Mientras la soñadora orbita, no está al lado.
   function companero() {
     if (!cbs.retrato || e.orbita) return;
-    g.drawImage(cbs.retrato, e.gx - 15, navY() - 2 + Math.sin(e.t * 2.4) * 4, 30, 30); // más pequeño que la nave
+    g.drawImage(cbs.retrato, e.gx - 15, posY() - 2 + Math.sin(e.t * 2.4) * 4, 30, 30); // más pequeño que la nave
   }
 
   // La soñadora gira alrededor de la nave.
   function orbita() {
     if (!e.orbita) return;
-    const a = e.t * 2.6, x = e.x + Math.cos(a) * 36, y = navY() + Math.sin(a) * 18;
-    ovalo(e.x, navY(), 36, 18, null, '#ffd166', .8);
+    const a = e.t * 2.6, x = e.x + Math.cos(a) * 36, y = posY() + Math.sin(a) * 18;
+    ovalo(e.x, posY(), 36, 18, null, '#ffd166', .8);
     [-1, 1].forEach(d => { linea([[x + d * 7, y - 2], [x + d * 7, y - 12], [x + d * 1, y - 7]]); g.closePath(); g.fillStyle = '#ffd166'; g.fill(); });
     ovalo(x, y, 8, 7, '#2a1b47', '#ffd166', 1.4);
     ovalo(x - 3, y, 1.3, 1.8, '#4fe0d0'); ovalo(x + 3, y, 1.3, 1.8, '#4fe0d0');
@@ -629,7 +846,7 @@ const VIAJE = (() => {
     if (!e.cartel) return;
     g.globalAlpha = Math.min(1, e.cartel * 2);
     const r = (2.2 - e.cartel) * 110;
-    ovalo(e.x, navY(), r, r, null, '#ffd166', 2);
+    ovalo(e.x, posY(), r, r, null, '#ffd166', 2);
     g.fillStyle = pal.c1; g.fillRect(W / 2 - 96, H * .34, 192, 42);
     g.strokeStyle = pal.c3; g.lineWidth = 1; g.strokeRect(W / 2 - 96, H * .34, 192, 42);
     g.fillStyle = '#fff3ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -642,14 +859,13 @@ const VIAJE = (() => {
     g.globalAlpha = Math.min(1, cuanto);
     for (let i = 0; i < 4; i++) {
       const r = ((e.t * 90 + i * 45) % 180) + 20;
-      ovalo(e.x, navY(), r, r, null, color, 1.6);
+      ovalo(e.x, posY(), r, r, null, color, 1.6);
     }
     g.globalAlpha = 1;
   }
 
   function pintar() {
-    fondo();
-    paredes();
+    if (e.cp) pintarCoppe(); else { fondo(); paredes(); }
     e.obs.forEach(o => {
       if (e.enigma > 0 && o.tipo !== 'lumella') g.globalAlpha = .45;
       if (e.palo && o.tipo !== 'lumella') filo(o); else obstaculo(o);
@@ -663,7 +879,7 @@ const VIAJE = (() => {
     estertor();
     if (e.marea > 0) anillos(e.marea, '#4fe0d0');
     if (e.ronroneo > 0) anillos(e.ronroneo, '#ff5fa8');
-    if (e.palo) ondas();
+    if (e.palo && !e.cp) { ondas(); if (e.presagio > 0) presagios(); }
     nave();
     orbita();
     companero();
@@ -673,7 +889,7 @@ const VIAJE = (() => {
       g.globalAlpha = a;
       for (let i = 0; i < 26; i++) {
         const ang = i * Math.PI / 13;
-        linea([[e.x + Math.cos(ang) * r * .5, navY() + Math.sin(ang) * r * .5], [e.x + Math.cos(ang) * r, navY() + Math.sin(ang) * r]]);
+        linea([[e.x + Math.cos(ang) * r * .5, posY() + Math.sin(ang) * r * .5], [e.x + Math.cos(ang) * r, posY() + Math.sin(ang) * r]]);
         trazo(i % 2 ? '#ffd166' : '#ff5fa8', 2.5);
       }
       g.globalAlpha = 1;
@@ -702,6 +918,7 @@ const VIAJE = (() => {
 
   // ---------- Dedo ----------
   lienzo.addEventListener('pointerdown', ev => {
+    if (e && e.cp) return soltar(); // en Coppe basta tocar
     if (dedo !== null) return; // manda el primer dedo; los demás se ignoran
     dedo = ev.pointerId; ultimoX = sacudida.desde = ev.clientX; sacudida.dir = 0;
     try { lienzo.setPointerCapture(ev.pointerId); } catch {}
@@ -721,7 +938,7 @@ const VIAJE = (() => {
   addEventListener('keydown', ev => {
     if (!corriendo) return;
     if (ev.key === ' ') { ev.preventDefault(); return usarLuna(); }
-    if (ev.key === 'ArrowUp') { ev.preventDefault(); return disparar(); }
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); return e.cp ? soltar() : disparar(); }
     const dir = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0;
     if (!dir) return;
     e.meta = limitar(e.meta + dir * 26, 10, W - 10);
@@ -741,13 +958,15 @@ const VIAJE = (() => {
     seguir,
     usarLuna,
     disparar,
+    soltar,
     terminar() { parar(); e = null; pal = propio; g.clearRect(0, 0, W, H); },
     color(p) { propio = p; if (!e || !e.palo) pal = p; if (e && !corriendo) pintar(); },
     etapa: () => e ? e.etapa : 0,
     estado: () => e && { luna: e.luna, sobra: e.sobra, llenas: e.llenas, roja: e.roja, revivio: e.revivio },
+    // En Coppe lo que falta se cuenta en anillos, no en tiempo.
     radar: () => e && {
-      etapa: Math.max(0, e.etapa), segundos: Math.max(0, Math.ceil(duracion() - e.reloj)),
-      respiri: Math.max(0, Math.ceil((duracion() - e.reloj) / RESPIRO)), palo: e.palo,
+      etapa: Math.max(0, e.etapa), segundos: e.cp ? null : Math.max(0, Math.ceil(duracion() - e.reloj)),
+      respiri: e.cp ? anillosQueFaltan() : Math.max(0, Math.ceil((duracion() - e.reloj) / RESPIRO)), palo: e.palo,
       estertor: e.estertor, latidos: e.estertor >= AVISO ? 1 : Math.ceil((100 - e.estertor) / 25), luna: e.luna, llena: LLENA
     }
   };

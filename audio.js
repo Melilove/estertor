@@ -93,13 +93,37 @@ const SONIDO = (() => {
     }
   }
 
+  // La Corrente (Coppe): lenta por dentro, bajo redondo y una flauta nostálgica.
+  const COR_BAJO = notas('D2 . . . . . D2 F2 . . A2 . G2 . . . Bb1 . . . . . Bb1 D2 . . F2 . C2 . A1 .');
+  const COR_FLAUTA = notas('. . A4 . D5 . . F5 E5 . . . C5 . . . . . D5 . F5 . . A4 Bb4 . . A4 . G4 . .');
+  const COR_ACORDES = [notas('F4 A4 D5'), notas('F4 Bb4 D5')];
+  function corriente(t, sd, s, n) {
+    const i = paso % 32;
+    if (s === 0 || s === 10) bombo(t, .6 + n * .15);
+    if (s === 8) caja(t, .34);
+    if (s % 2 === 0) plato(t, s % 4 === 2 ? .08 : .03, .05);
+    if (COR_BAJO[i]) osc('sine', COR_BAJO[i], t, sd * 3.2, env(t, .5, sd * 3.2, salida, .012));
+    if (s === 4 || s === 12) { // golpes de acorde, secos
+      const b = filtro('bandpass', 1300, 1.2, env(t, .07, .12, dist));
+      COR_ACORDES[i < 16 ? 0 : 1].forEach(f => osc('sawtooth', f, t, .12, b));
+    }
+    if (paso % 64 >= 16 && COR_FLAUTA[i]) melodica(t, COR_FLAUTA[i], sd * 3, .09);
+  }
+  function melodica(t, f, dur, vol) {
+    const g = env(t, vol, dur, salida, .03); g.connect(eco);
+    const o = osc('square', f, t, dur, filtro('lowpass', 1500, 1, g));
+    const lfo = ctx.createOscillator(), cuanto = ctx.createGain();
+    lfo.frequency.value = 5.5; cuanto.gain.value = f * .008; lfo.connect(cuanto); cuanto.connect(o.frequency);
+    lfo.start(t); lfo.stop(t + dur + .05);
+  }
+
   function secuencia() {
     if (!ctx || ctx.state !== 'running') return;
     if (prox < ctx.currentTime) prox = ctx.currentTime + .03;
     while (prox < ctx.currentTime + .12) {
       suave += (peligro - suave) * .05;
-      const n = modo === 'juego' || modo === 'spade' ? suave : 0;
-      const bpm = modo === 'juego' ? 112 + 12 * n : modo === 'spade' ? 124 : modo === 'hogar' ? 100 : 66;
+      const n = modo === 'juego' || modo === 'spade' || modo === 'coppe' ? suave : 0;
+      const bpm = modo === 'juego' ? 112 + 12 * n : modo === 'spade' || modo === 'coppe' ? 124 : modo === 'hogar' ? 100 : 66;
       const sd = 60 / bpm / 4, s = paso % 16, t = prox;
       if (s === 0 && modo !== 'hogar') respiro(t, sd * 6, 800, .12 + n * .2);
       if (s === 8 && modo !== 'hogar') respiro(t, sd * 7, 500, .16 + n * .25);
@@ -107,6 +131,8 @@ const SONIDO = (() => {
         if (s === 0 || s === 8) { latido(t, .5); latido(t + sd * .8, .34); }
       } else if (modo === 'spade') {
         lama(t, sd, s, n);
+      } else if (modo === 'coppe') {
+        corriente(t, sd, s, n);
       } else if (modo === 'juego') {
         if (s % 4 === 0) bombo(t, .55 + n * .2);
         if (s % 4 === 2) plato(t, .1 + n * .06, .07);
@@ -153,7 +179,7 @@ const SONIDO = (() => {
 
   return {
     iniciar() { preparar(); if (ctx && ctx.state === 'suspended') ctx.resume(); },
-    modo(m) { modo = m; paso = 0; if (m !== 'juego' && m !== 'spade') { peligro = 0; suave = 0; } },
+    modo(m) { modo = m; paso = 0; if (m !== 'juego' && m !== 'spade' && m !== 'coppe') { peligro = 0; suave = 0; } },
     peligro(x) { peligro = Math.max(0, Math.min(1, x)); },
     activar(si) { activo = si; if (salida) salida.gain.value = si ? .8 : 0; },
     pausar() { if (ctx) ctx.suspend(); },

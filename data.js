@@ -96,16 +96,22 @@ const PODERES = [
   { nombre: 'Enigma', texto: 'detiene los obstáculos un momento' },
   { nombre: 'Otra vida', texto: 'con la luna llena te revive, una vez' },
   { nombre: 'Órbita', texto: 'te cuida del próximo golpe' },
-  { nombre: 'Aguijón', texto: 'por un momento ronroneas de a tres ondas' } // Spina
+  { nombre: 'Aguijón', texto: 'tres ondas a la vez; en Coppe duerme tres criaturas' }, // Spina
+  { nombre: 'Presagio', texto: 'ves el camino y los peligros un poco antes' } // Augurio
 ];
 
-// La Porta Rossa: cada palo va del As al Re. Por ahora está construido Spade.
+// La Porta Rossa: cada palo va del As al Re. Por ahora están construidos Spade y Coppe.
 const CARTAS = ['As', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci', 'Fante', 'Cavaliere', 'Regina', 'Re'];
 const SEG_CARTA = 7.5, CARTA_PUNTO = 10; // el Fante guarda el punto de retorno
+const SALTOS_CARTA = 2; // en Coppe, cada carta son dos saltos de anillo en anillo
+// gata: la que se rescata. susurros: lo que se dice al llegar a ciertas cartas.
 const PALOS = [
-  { id: 'spade', nombre: 'Spade', es: 'espadas', color: '#4fe0d0', melodia: 'La Lama',
-    paleta: { b: '#100a22', c1: '#2a1b47', c2: '#2f8f8a', c3: '#d4fbf5' } },
-  { id: 'coppe', nombre: 'Coppe', es: 'copas', color: '#ff5fa8', melodia: 'La Corrente' },
+  { id: 'spade', nombre: 'Spade', es: 'espadas', color: '#4fe0d0', melodia: 'La Lama', gata: 'Spina',
+    paleta: { b: '#100a22', c1: '#2a1b47', c2: '#2f8f8a', c3: '#d4fbf5' },
+    susurros: { 0: ['La Porta Rossa', 'Spina te espera'], 3: ['Forbici', 'los filos se cierran'], 12: ['La Regina', 'Spina está muy cerca'] } },
+  { id: 'coppe', nombre: 'Coppe', es: 'copas', color: '#ff5fa8', melodia: 'La Corrente', gata: 'Augurio',
+    paleta: { b: '#0b1030', c1: '#2a1b47', c2: '#a3468a', c3: '#f6e7f2' },
+    susurros: { 0: ['La Porta Rossa', 'Augurio te espera'], 3: ['La Corrente', 'las criaturas despiertan'], 12: ['La Regina', 'Augurio está muy cerca'] } },
   { id: 'bastoni', nombre: 'Bastoni', es: 'bastos', color: '#ff6b6b', melodia: 'Il Falò' },
   { id: 'denari', nombre: 'Denari', es: 'oros', color: '#ffd166', melodia: "L'Oro lento" }
 ];
@@ -122,7 +128,9 @@ const FICHAS_GATOS = [
   { apodo: 'Nanna', arcano: 17, lugar: 'el jardín en órbita', gusta: 'dormir 11 horas y soñar otras 11',
     historia: 'Sueña con un ojo entreabierto. Su anillo gira despacio, abraza tu nave y la mantiene a salvo.' },
   { apodo: 'Spina', carta: 'Regina di Spade', lugar: 'el jardín de los cristales', gusta: 'guardar perlitas entre los cristales',
-    historia: 'Lleva una perlita en la punta del aguijón para no pinchar a nadie. Renació trece veces y todavía se sonroja cuando ronronea.' }
+    historia: 'Lleva una perlita en la punta del aguijón para no pinchar a nadie. Renació trece veces y todavía se sonroja cuando ronronea.' },
+  { apodo: 'Augurio', carta: 'Regina di Coppe', lugar: 'la tienda de los augurios', gusta: 'barajar antes de dormir',
+    historia: 'Baraja las cartas con la cola y siempre le sale el mismo as. Dice que es una buena noticia, pero no dice cuál.' }
 ];
 
 // La nave original. No la entrega el ritual.

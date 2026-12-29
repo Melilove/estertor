@@ -172,6 +172,7 @@ button.roja { border: 2px solid #ff5fa8; background: #d42b3c; color: #fff3ee; }
 .palo small { font-size: 11px; line-height: 1.4; }
 div.palo { opacity: .4; }
 #juego.spade { --b: #100a22; --c1: #2a1b47; --c2: #2f8f8a; --c3: #d4fbf5; color: var(--c3); }
+#juego.coppe { --b: #0b1030; --c1: #2a1b47; --c2: #a3468a; --c3: #f6e7f2; color: var(--c3); }
 .late { animation: late 1.8s ease-in-out infinite; }
 @keyframes late { 50% { opacity: .5; } }
 
