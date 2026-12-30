@@ -38,13 +38,16 @@
       <p id="ini-nave" class="sub"></p>
       <div id="ini-musa" class="arte"></div>
       <div id="ini-ficha" class="ficha" hidden></div>
-      <button id="despertar" class="principal">despertar</button>
+      <!-- El sacro, el mismo del ícono: de él sube la columna con los bloques. -->
+      <div id="pie">
+        <div id="bloques" hidden></div>
+        <button id="despertar" aria-expanded="false" aria-controls="bloques"><span id="des-hueso" aria-hidden="true"></span><span id="des-texto">despertar</span></button>
+      </div>
       <p class="firma"><span id="firma"></span></p>
       <!-- Las vértebras del borde: un toque las asoma, otro entra. -->
       <div id="huesos">
         <button id="mi-nave" class="vertebra izq" style="--y:24%" data-icono="nave" hidden><span class="tx">mi nave</span></button>
         <button id="mis-gatos" class="vertebra izq" style="--y:37%" data-icono="gatos" hidden><span class="tx">mis gatos</span></button>
-        <button id="ini-puerta" class="vertebra izq" style="--y:50%" data-icono="puerta" hidden><span class="tx">puerta roja</span></button>
         <button data-accion="color" class="vertebra der" style="--y:24%" data-icono="color"><span class="tx"></span></button>
         <button data-accion="sonido" class="vertebra der" style="--y:37%" data-icono="sonido"><span class="tx"></span></button>
         <button id="instalar" class="vertebra der" style="--y:50%" data-icono="instalar" hidden><span class="tx">instalar</span></button>

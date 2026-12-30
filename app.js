@@ -180,12 +180,49 @@
     $('ini-nave').textContent = n ? 'nave ' + n.nombre : 'una nave viva te espera';
     $('ini-ficha').hidden = !n;
     if (n) $('ini-ficha').innerHTML = `${arcano(n.arcano)}<br>sello ${n.sello}<br>Tornami, Fenira`;
-    $('despertar').textContent = n && datos.punto ? 'despertar en ' + romano(datos.punto) : 'despertar';
     $('mi-nave').hidden = $('mis-gatos').hidden = !n;
-    $('ini-puerta').hidden = !(n && reunidos() >= 4);
-    asomar(null);
+    abrirBloques(false);
     mostrar('inicio');
   }
+
+  // ---------- El sacro y los bloques ----------
+  // El hueso es el mismo del ícono de la app.
+  function sacro() {
+    const h = HUESOS.sacro, ov = (x, y, rx, ry, relleno, linea, ancho) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${relleno}" stroke="${linea}" stroke-width="${ancho}"/>`;
+    return `<svg viewBox="2 4 96 94"><path d="${h.d}" fill="var(--c1)" stroke="var(--c3)" stroke-width="2.6" stroke-linejoin="round"/>` +
+      h.huecos.map(q => ov(...q, 'var(--b)', 'var(--c3)', 1)).join('') + ov(50, 52, 9, 12, 'none', 'var(--c3)', 1) + ov(50, 52, 4, 6, '#fff3ee', 'none', 0) + '</svg>';
+  }
+  function vertebraBloque(borde, dibujo) {
+    return `<svg viewBox="-42 -26 84 52" aria-hidden="true"><path d="M-22-6Q-38 0-22 8M22-6Q38 0 22 8" fill="none" stroke="${borde}" stroke-width="3" stroke-linecap="round"/>` +
+      `<ellipse rx="23" ry="21" fill="var(--c1)" stroke="${borde}" stroke-width="2"/>${dibujo}</svg>`;
+  }
+  const DIBUJOS = {
+    viaje: `<g transform="translate(-15 -16) scale(.3)"><path d="${HUESOS.sacro.d}" fill="var(--b)" stroke="var(--c3)" stroke-width="6"/><ellipse cx="50" cy="52" rx="7" ry="10" fill="#fff3ee"/></g>`,
+    puerta: '<path d="M-10 13V-4C-10-18 10-18 10-4V13Z" fill="#d42b3c" stroke="#ff5fa8" stroke-width="2"/><circle cx="5" cy="3" r="1.8" fill="#ffd166"/>',
+    hueso: '<g stroke="#8a5a5a" fill="#8a5a5a"><path d="M-7 7L7-7" stroke-width="4"/><path d="M-9 6a2.6 2.6 0 1 0 .1 0M-6 9a2.6 2.6 0 1 0 .1 0M9-11a2.6 2.6 0 1 0 .1 0M6-14a2.6 2.6 0 1 0 .1 0" stroke="none"/></g>'
+  };
+  function bloque(borde, dibujo, nombre, detalle, accion, cerrado) {
+    const b = boton('', 'bloque' + (cerrado ? ' cerrado' : ''), accion);
+    b.innerHTML = vertebraBloque(borde, DIBUJOS[dibujo]) + `<span><b>${nombre}</b><small>${detalle}</small></span>`;
+    return b;
+  }
+  function abrirBloques(si) {
+    const puerta = !!activa() && reunidos() >= 4;
+    $('inicio').classList.toggle('abierto', si);
+    $('bloques').hidden = !si;
+    $('des-texto').textContent = si ? 'cerrar' : 'despertar';
+    $('despertar').setAttribute('aria-expanded', si);
+    asomar(null);
+    if (!si) return $('bloques').replaceChildren();
+    $('bloques').replaceChildren(
+      bloque('#8a5a5a', 'hueso', 'III · l’ossario', 'pronto', () => aviso('L’Ossario se abre pronto'), true),
+      bloque(puerta ? '#ff5fa8' : '#8a5a5a', 'puerta', 'II · la puerta roja', puerta ? '4 palos' : 'junta los 4 gatitos',
+        () => puerta ? cruzar() : aviso('La puerta roja espera a los cuatro gatitos'), !puerta),
+      bloque('var(--c3)', 'viaje', 'I · el viaje', activa() && datos.punto ? 'sigue desde ' + romano(datos.punto) : '22 arcanos', preparar));
+  }
+  $('des-hueso').innerHTML = sacro();
+  // Tocar fuera de la columna la guarda.
+  $('inicio').addEventListener('click', ev => { if (!$('bloques').hidden && !ev.target.closest('#pie')) abrirBloques(false); });
 
   // ---------- Ritual ----------
   let respuestas = [], huella = [], cargado = 0, marca = 0, tocando = false;
@@ -768,9 +805,9 @@
     acciones[b.dataset.accion](); guardar(); pintarAjustes();
   }));
 
-  $('despertar').onclick = () => { SONIDO.iniciar(); preparar(); };
+  $('despertar').onclick = () => { SONIDO.iniciar(); abrirBloques($('bloques').hidden); };
   $('zarpar').onclick = () => { SONIDO.iniciar(); preparar(); };
-  $('ini-puerta').onclick = $('hog-puerta').onclick = cruzar;
+  $('hog-puerta').onclick = cruzar;
   $('res-visitar').onclick = () => visitar(4 + PALOS.indexOf(palo), () => mostrar('rescate'));
   $('res-volver').onclick = porta;
   $('viajar').onclick = () => { SONIDO.iniciar(); preparar(); };

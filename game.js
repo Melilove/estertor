@@ -155,7 +155,7 @@ const VIAJE = (() => {
   function toca(o) {
     const x = e.x, y = navY();
     const circulo = (cx, cy, r) => Math.hypot(cx - x, cy - y) < r + RADIO;
-    if (o.dormido || Math.abs(o.y - y) > 240) return false;
+    if (o.dormido || o.piedra || Math.abs(o.y - y) > 240) return false;
     if (o.tipo === 'lengua') return o.largo > .9 && Math.abs(x - o.x) < 15 + RADIO * .7;
     if (o.tipo === 'costillas') {
       for (let i = 0; i < 3; i++) {
@@ -324,7 +324,10 @@ const VIAJE = (() => {
       if (e.gato === 4) { e.firme = 8; if (e.cp.reina !== null) e.cp.reina += 260; }
     }
     if (e.gato === 0) { e.marea = 6; e.chispa = 0; SONIDO.efecto('marea'); susurrar('Marea', 'las Lumellas vienen a ti'); }
-    else if (e.gato === 1) { e.enigma = 3; SONIDO.efecto('enigma'); susurrar('Enigma', 'todo se detiene'); }
+    else if (e.gato === 1) {
+      e.enigma = 3; SONIDO.efecto('enigma'); susurrar('Enigma', e.cp ? 'todo se detiene' : 'todo se detiene: atraviésalo');
+      if (!e.cp) { e.obs.forEach(o => { if (o.tipo !== 'lumella') o.piedra = true; }); if (e.mano) soltarMano(); }
+    }
     else if (e.gato === 4) {
       SONIDO.efecto('ronroneo');
       if (e.cp) { dormirCriaturas(5); susurrar('Aguijón', 'cinco criaturas se duermen'); }
@@ -769,6 +772,12 @@ const VIAJE = (() => {
         }
         continue;
       }
+      // De piedra: la nave sigue avanzando y lo deja atrás.
+      if (o.piedra) {
+        if (o.tipo === 'lengua') o.fuera = true;
+        else o.y += vel * dt * (o.tipo === 'resto' ? 1.15 : 1);
+        continue;
+      }
       // Su segunda boca: avisa, se lanza hasta abajo y vuelve.
       if (o.tipo === 'lengua') {
         if (quieto) continue;
@@ -784,7 +793,6 @@ const VIAJE = (() => {
         if ((o.sueno += dt) > 1.1) o.fuera = true;
         continue;
       }
-      if (quieto) continue; // detenidos por la esfinge: no avanzan ni dañan
       o.t += dt;
       o.y += vel * dt * (o.tipo === 'retonos' ? .8 : o.tipo === 'beso' ? .75 : o.tipo === 'resto' ? 1.15 : 1);
       // Mientras dura el Presagio los retoños bajan derecho: su camino ya se vio.
@@ -1186,7 +1194,7 @@ const VIAJE = (() => {
       if (e.despierta > 0) despertar(); if (e.jefa) jefaDibujo();
     }
     e.obs.forEach(o => {
-      if (e.enigma > 0 && o.tipo !== 'lumella') g.globalAlpha = .45;
+      if ((e.enigma > 0 && o.tipo !== 'lumella') || o.piedra) g.globalAlpha = .45;
       if (o.dormido) g.globalAlpha = .28;
       if (e.palo && o.tipo !== 'lumella') filo(o); else obstaculo(o);
       g.globalAlpha = 1;

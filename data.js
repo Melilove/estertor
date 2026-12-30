@@ -93,7 +93,7 @@ const FRASES = [
 // El poder de cada gato, en el orden en que llegan.
 const PODERES = [
   { nombre: 'Marea', texto: 'atrae las Lumellas y aclara La Luna' },
-  { nombre: 'Enigma', texto: 'detiene los obstáculos un momento' },
+  { nombre: 'Enigma', texto: 'detiene lo que hay y lo atraviesas' },
   { nombre: 'Otra vida', texto: 'con la luna llena te revive, una vez' },
   { nombre: 'Órbita', texto: 'te cuida del próximo golpe' },
   { nombre: 'Aguijón', texto: 'duerme lo que viene; en Spade, tres ondas a la vez', // Spina
