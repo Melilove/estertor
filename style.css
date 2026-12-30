@@ -74,7 +74,7 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 /* Fondo para que se lea sobre los obstáculos. */
 #etapa { font-size: 14px; border-radius: 999px; padding: 4px 12px; background: color-mix(in srgb, var(--b) 72%, transparent); }
 #etapa:empty { display: none; }
-#susurro { font-size: 17px; min-height: 40px; transition: opacity .5s; }
+#susurro { font-size: 17px; min-height: 40px; transition: opacity .5s; text-shadow: 0 0 3px var(--b), 0 0 8px var(--b), 0 0 12px var(--b); }
 #susurro small { display: block; font-size: 12px; opacity: .8; }
 
 #respiri { font-size: 12px; color: #ffd166; background: color-mix(in srgb, var(--b) 72%, transparent); border-radius: 999px; padding: 2px 10px; margin-top: -4px; }

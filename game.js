@@ -43,7 +43,7 @@ const VIAJE = (() => {
   function nuevo(o) {
     const etapa = o.etapa || 0, v = o.viaje || {}, palo = o.palo || null;
     return { t: 0, reloj: etapa * (palo ? SEG_CARTA : SEG_ETAPA), etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
-      cp: palo && palo.id === 'coppe' ? nuevoCoppe(etapa) : null, presagio: 0, dormir: 0, aparece: 0, menos: 0, firme: 0,
+      cp: palo && palo.id === 'coppe' ? nuevoCoppe(etapa) : null, presagio: 0, dormir: 0, observa: 0, despierta: 0, jefa: null, dormida: false, aparece: 0, menos: 0, firme: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: !palo && etapa >= 13, otra: 5,
       palo, ondas: [], cargas: CARGAS, pulso: 0, espera: 0, aguijon: 0,
       nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
@@ -156,6 +156,7 @@ const VIAJE = (() => {
     const x = e.x, y = navY();
     const circulo = (cx, cy, r) => Math.hypot(cx - x, cy - y) < r + RADIO;
     if (o.dormido || Math.abs(o.y - y) > 240) return false;
+    if (o.tipo === 'lengua') return o.largo > .9 && Math.abs(x - o.x) < 15 + RADIO * .7;
     if (o.tipo === 'costillas') {
       for (let i = 0; i < 3; i++) {
         const p = puntosCostilla(o, i);
@@ -192,7 +193,7 @@ const VIAJE = (() => {
   // Avisa a la pantalla solo cuando cambian los respiri o la luna.
   function informar() {
     const respiri = e.cp ? anillosQueFaltan() : Math.ceil((duracion() - e.reloj) / RESPIRO);
-    if (respiri !== e.visto.respiri) { e.visto.respiri = respiri; cbs.alRespiro && cbs.alRespiro(respiri); }
+    if (!e.jefa && respiri !== e.visto.respiri) { e.visto.respiri = respiri; cbs.alRespiro && cbs.alRespiro(respiri); }
     if (e.luna !== e.visto.luna) { e.visto.luna = e.luna; cbs.alLuna && cbs.alLuna(e.luna, e.gatos > 0); }
   }
 
@@ -205,9 +206,10 @@ const VIAJE = (() => {
     if (n === 0) susurrar('Cuorelle, ' + e.nombre, 'late, ' + e.nombre);
     if (n === 7 && e.cartel) susurrar('La nave recuerda', 'desde aquí renacerás');
     if (n === 13 && !e.piel) {
-      e.piel = true; e.fenix = 2.4; e.estertor = 0; e.obs = []; e.falta = 320; e.inmune = 2.4;
-      SONIDO.efecto('fenix'); susurrar('Fenira', 'la nave arde y renace');
+      e.despierta = DESPERTAR; e.obs = []; soltarMano(); e.falta = 320; e.inmune = DESPERTAR + 1; e.observa = 0;
+      SONIDO.efecto('mano'); susurrar('Si sveglia', 'Estertor despierta');
     }
+    if (n === 9 && n > e.inicial) { e.observa = 9; SONIDO.efecto('susurro'); susurrar('Ti guarda', 'alguien te observa'); }
     if (n === 16) susurrar('La Torre', 'las paredes se derrumban');
     if (n === 17) susurrar('Lumella', 'un destello de casa');
     if (n === 18) susurrar('Nottara', 'el conducto se oscurece');
@@ -223,6 +225,60 @@ const VIAJE = (() => {
     }
     const dicho = e.palo.susurros[n];
     if (dicho) susurrar(...dicho);
+  }
+
+  // ---------- Estertor en persona ----------
+  // Aparece tres veces en el bloque 1: te observa, despierta y, al final, la arrullas. Nunca muere.
+  const ARRULLO = 8, DESPERTAR = 4.6, ATAQUES = ['lengua', 'crias', 'lengua', 'mano', 'crias', 'lengua', 'lengua', 'crias'];
+  const BOCA = 195; // altura de su boca cuando la enfrentas
+  const arrullar = () => cbs.alArrullo && cbs.alArrullo(e.jefa.arrullo, ARRULLO);
+
+  function enfrentar() {
+    e.jefa = { t: 0, arrullo: 0, sig: 2.6, paso: 0, luz: 1.4, duerme: 0 };
+    e.obs = []; soltarMano(); e.inmune = 2;
+    SONIDO.efecto('mano'); susurrar('Estertor', 'no se mata: junta luz y arrúllala');
+    arrullar();
+  }
+
+  function atacar(tipo) {
+    if (tipo === 'mano') {
+      if (!e.mano) { e.mano = { x: Math.random() < .5 ? 40 : W - 40, y: 120, t: 0, pegada: false }; SONIDO.efecto('mano'); }
+      return;
+    }
+    let o;
+    if (tipo === 'lengua') { o = { tipo, x: e.x, y: navY(), t: 0, largo: 0 }; SONIDO.efecto('susurro'); }
+    else o = { tipo: 'retonos', y: BOCA, t: 0, fase: azar(0, 7), lado: 1, hijos: [-1, 0, 1].map(k => ({ x: W / 2 + k * 8, y: Math.abs(k) * -12, vx: k * azar(90, 170) })) };
+    if (e.dormir > 0) { o.dormido = true; e.dormir--; }
+    e.obs.push(o);
+  }
+
+  // Lo que hace mientras la enfrentas.
+  function pelear(dt, quieto) {
+    const j = e.jefa;
+    j.t += dt;
+    if (j.duerme) {
+      if ((j.duerme -= dt) <= 0) { j.duerme = 0; e.dormida = true; }
+      return;
+    }
+    if (quieto) return;
+    if ((j.sig -= dt) <= 0) {
+      atacar(ATAQUES[j.paso++ % ATAQUES.length]);
+      // Desde la mitad del arrullo, a ratos vienen dos cosas a la vez.
+      if (j.arrullo >= ARRULLO / 2 && j.paso % 2) atacar(ATAQUES[(j.paso + 1) % ATAQUES.length]);
+      j.sig = Math.max(1.1, 1.8 - j.arrullo * .09);
+    }
+    if ((j.luz -= dt) <= 0) { e.obs.push({ ...lumella(), x: azar(70, W - 70) }); j.luz = azar(2.1, 2.9); }
+  }
+
+  // Cada luz la calma; con todas, se duerme.
+  function calmar() {
+    const j = e.jefa;
+    if (!j || j.duerme) return;
+    j.arrullo++; arrullar();
+    if (j.arrullo < ARRULLO) return;
+    j.duerme = 3.4; e.obs = []; soltarMano(); e.inmune = 5; e.ronroneo = 3;
+    SONIDO.efecto('ronroneo');
+    susurrar('Ninna nanna', (e.gato !== null ? FICHAS_GATOS[e.gato].apodo : 'la nave') + ' la arrulla');
   }
 
   // La soñadora recibe el golpe en lugar de la nave.
@@ -648,11 +704,21 @@ const VIAJE = (() => {
     const fin = e.palo ? CARTAS.length : FINAL;
     const n = Math.min(fin, Math.floor(e.reloj / (e.palo ? SEG_CARTA : SEG_ETAPA)));
     if (n !== e.etapa) e.palo ? entrarCarta(n) : entrarEtapa(n);
-    if (n >= fin) { parar(); cbs.llegada && cbs.llegada(); return; }
+    // Antes de Bellisimalandia está ella.
+    if (n >= fin) {
+      if (e.palo || e.dormida) { parar(); cbs.llegada && cbs.llegada(); return; }
+      e.reloj = FINAL * SEG_ETAPA;
+      if (!e.jefa) enfrentar();
+    }
 
     const vel = e.palo ? 155 + n * 7 : 135 + n * 5;
     e.dist += vel * dt;
-    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'aguijon', 'presagio'].forEach(k => e[k] = Math.max(0, e[k] - dt));
+    if (e.despierta) {
+      const antes = e.despierta;
+      e.despierta = Math.max(0, e.despierta - dt);
+      if (antes > 1.5 && e.despierta <= 1.5) { e.piel = true; e.fenix = 2.4; e.estertor = 0; SONIDO.efecto('fenix'); susurrar('Fenira', 'la nave arde y renace'); }
+    }
+    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'aguijon', 'presagio', 'observa'].forEach(k => e[k] = Math.max(0, e[k] - dt));
     e.estertor = Math.max(0, e.estertor - BAJA * dt);
     e.x += (e.meta - e.x) * Math.min(1, dt * 18);
     const borde = pared(navY()) + RADIO;
@@ -663,8 +729,9 @@ const VIAJE = (() => {
     if (e.lado > 0 && libre < 66) e.lado = -1; else if (e.lado < 0 && libre > 86) e.lado = 1;
     e.gx += (e.x + 43 * e.lado - e.gx) * Math.min(1, dt * 5);
 
-    const quieto = e.enigma > 0;
-    if (!quieto) {
+    const quieto = e.enigma > 0, tranquilo = !e.jefa && !e.despierta; // sin obstáculos sueltos mientras ella está
+    if (e.jefa) pelear(dt, quieto);
+    if (!quieto && tranquilo) {
       e.falta -= vel * dt;
       if (e.falta <= 0) {
         const nuevoObs = crear(e.palo ? elegirFilo() : elegir());
@@ -676,12 +743,12 @@ const VIAJE = (() => {
       }
     }
     e.luces -= dt;
-    if (e.luces <= 0) {
+    if (tranquilo && e.luces <= 0) {
       e.obs.push(lumella());
       e.luces = n === 17 ? .6 : azar(3.5, 6);
     }
     if (e.marea > 0 && (e.chispa -= dt) <= 0) { e.obs.push(lumella()); e.chispa = 1.5; }
-    if (!e.palo && n >= 13 && !e.mano && !quieto) {
+    if (!e.palo && n >= 13 && !e.mano && !quieto && tranquilo) {
       e.otra -= dt;
       if (e.otra <= 0) {
         e.mano = { x: Math.random() < .5 ? 40 : W - 40, y: 60, t: 0, pegada: false };
@@ -698,8 +765,16 @@ const VIAJE = (() => {
         } else o.y += vel * dt;
         if (Math.hypot(o.x - e.x, o.y - navY()) < 24) {
           o.fuera = true; e.estertor = Math.max(0, e.estertor - LUZ); SONIDO.efecto('luz');
-          cbs.lumella && cbs.lumella(); sumarLuna();
+          cbs.lumella && cbs.lumella(); sumarLuna(); calmar();
         }
+        continue;
+      }
+      // Su segunda boca: avisa, se lanza hasta abajo y vuelve.
+      if (o.tipo === 'lengua') {
+        if (quieto) continue;
+        o.t += dt;
+        o.largo = o.t < .95 ? 0 : o.t < 1.2 ? (o.t - .95) / .25 : o.t < 1.6 ? 1 : Math.max(0, 1 - (o.t - 1.6) / .3);
+        if (o.t > 1.9) o.fuera = true; else if (toca(o)) dano();
         continue;
       }
       // Los filos dormidos se desvanecen.
@@ -714,6 +789,7 @@ const VIAJE = (() => {
       o.y += vel * dt * (o.tipo === 'retonos' ? .8 : o.tipo === 'beso' ? .75 : o.tipo === 'resto' ? 1.15 : 1);
       // Mientras dura el Presagio los retoños bajan derecho: su camino ya se vio.
       if (o.tipo === 'retonos' && !o.dormido && !e.presagio) o.hijos.forEach(h => h.x += limitar(e.x - h.x, -1, 1) * 24 * dt);
+      if (o.tipo === 'retonos' && !o.dormido) o.hijos.forEach(h => { if (h.vx) { h.x = limitar(h.x + h.vx * dt, 40, W - 40); h.vx *= Math.pow(.12, dt); } });
       if (o.tipo === 'beso' && !o.dormido) {
         if (!o.aviso) { o.aviso = true; SONIDO.efecto('susurro'); }
         if (o.y > H * .2) o.ext = Math.min(W - 2 * pared(o.y) - 100, o.ext + 250 * dt);
@@ -816,7 +892,87 @@ const VIAJE = (() => {
     });
   }
 
+  // La figura del inicio, en los colores elegidos, lista para moverse.
+  let retratoMusa = null, colorMusa = '';
+  function musa() {
+    if (typeof ARTE === 'undefined' || typeof Image === 'undefined') return null;
+    if (colorMusa !== pal.c2) {
+      colorMusa = pal.c2;
+      const svg = ARTE.musa().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="880" ')
+        .replace(/var\(--(c1|c2|c3|b)\)/g, (_, k) => pal[k]);
+      retratoMusa = new Image(); retratoMusa.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    return retratoMusa.complete && retratoMusa.naturalWidth ? retratoMusa : null;
+  }
+
+  // Estertor viva. y: arriba del dibujo; k: tamaño; ojos y boca de 0 (cerrados) a 1; corte: hasta dónde se ve.
+  function estertorViva(y, k, ojos, boca, alfa, corte) {
+    const img = musa(), x = W / 2 - 60 * k, respira = Math.sin(e.t * 1.6) * 3;
+    y += respira;
+    if (img) {
+      const tramo = (desde, hasta, a) => {
+        g.save(); g.globalAlpha = a; g.beginPath(); g.rect(0, desde, W, hasta - desde); g.clip();
+        g.drawImage(img, x, y, 120 * k, 220 * k); g.restore();
+      };
+      if (corte) { tramo(0, corte, alfa); for (let i = 0; i < 6; i++) tramo(corte + i * 16, corte + (i + 1) * 16, alfa * (5 - i) / 6); }
+      else tramo(0, H, alfa);
+    }
+    g.save(); g.globalAlpha = alfa; g.translate(x, y); g.scale(k, k);
+    const mira = limitar((e.x - W / 2) / W * 3, -1.4, 1.4);
+    if (ojos > 0) [55.5, 64.5].forEach(cx => { ovalo(cx, 35.5, 3.4, 2.6 * ojos, '#ffd166'); ovalo(cx + mira, 35.5, .8, 2.4 * ojos, pal.b); });
+    if (boca > 0) {
+      ovalo(60, 50, 4.2, 6.5 * boca, pal.b, pal.c2, 1);
+      [-1, 1].forEach(d => { linea([[57, 50 + d * 6 * boca], [58.5, 50 + d * 3 * boca], [60, 50 + d * 6 * boca], [61.5, 50 + d * 3 * boca], [63, 50 + d * 6 * boca]]); trazo(pal.c3, .7); });
+    }
+    g.restore();
+  }
+  const rampa = (t, desde, hasta) => limitar((t - desde) / (hasta - desde), 0, 1);
+
+  // Te observa: enorme y tenue, detrás de las paredes del conducto.
+  function observa() {
+    const t = 9 - e.observa, k = 4.6;
+    estertorViva(H * .3 - 35.5 * k + Math.sin(t * .5) * 14, k, rampa(t, 1.6, 2.6) * (1 - rampa(t, 7, 7.8)), 0, .5 * Math.min(rampa(t, 0, 2), 1 - rampa(t, 7.4, 9)));
+  }
+
+  // Despierta: baja, abre los ojos, abre la boca y salen sus crías; el fuego de Fenira las consume.
+  function despertar() {
+    const t = DESPERTAR - e.despierta, k = 3.3;
+    const y = -330 + 365 * rampa(t, 0, 1.1) - 375 * rampa(t, 3.7, DESPERTAR);
+    estertorViva(y, k, rampa(t, .9, 1.3), rampa(t, 1.5, 2.1), 1, 295);
+    if (t > 1.9 && t < 3.1) {
+      const sale = t - 1.9, boca = y + 50 * k;
+      obstaculo({ tipo: 'retonos', y: boca, t: e.t, hijos: [-2, -1, 0, 1, 2].map(i => {
+        const q = Math.max(0, sale - Math.abs(i) * .12);
+        return { x: W / 2 + i * 70 * q, y: q * q * (navY() - boca - 60) * .8 + Math.abs(i) * 5 };
+      }) });
+    }
+  }
+
+  // Cuando la enfrentas llena la parte de arriba.
+  function jefaDibujo() {
+    const j = e.jefa, baja = rampa(j.t, 0, 1.4), duerme = j.duerme ? rampa(3.4 - j.duerme, 0, 1.2) : 0;
+    const abre = Math.max(...e.obs.map(o => o.tipo === 'lengua' ? (o.t < .95 ? o.t / .95 : 1) : o.tipo === 'retonos' && o.t < .7 ? 1 - o.t : 0), .15);
+    estertorViva(-290 + 325 * baja, 3.3, (1 - duerme) * rampa(j.t, 1, 1.5), j.duerme ? 0 : abre * baja, 1, 285);
+    if (duerme > .5) { g.fillStyle = '#f6e7f2'; g.font = '24px "Share Tech Mono", monospace'; g.textAlign = 'center'; g.fillText('z z', W / 2 + 70, 128 - Math.sin(e.t * 2) * 6); }
+  }
+
+  // La segunda boca: primero la línea por donde vendrá.
+  function lengua(o) {
+    const fin = navY() + 34;
+    if (!o.largo) {
+      if (o.t < .95) { g.setLineDash([6, 8]); g.globalAlpha *= .4 + .6 * Math.abs(Math.sin(o.t * 16)); linea([[W / 2, BOCA], [o.x, BOCA + 90], [o.x, fin]]); trazo('#d42b3c', 3); g.setLineDash([]); }
+      return;
+    }
+    const tallo = () => { g.beginPath(); g.moveTo(W / 2, BOCA); g.bezierCurveTo(W / 2, BOCA + 80, o.x, BOCA + 40, o.x, BOCA + 120 + (fin - BOCA - 120) * o.largo); };
+    const punta = BOCA + 120 + (fin - BOCA - 120) * o.largo;
+    relieve(tallo, 9);
+    ovalo(o.x, punta, 13, 16, pal.c2, pal.c3, 1.6);
+    ovalo(o.x, punta + 5, 7, 7, pal.b, pal.c3, 1);
+    [-5, 0, 5].forEach(d => { linea([[o.x + d - 2.5, punta + 11], [o.x + d, punta + 19], [o.x + d + 2.5, punta + 11]]); g.closePath(); g.fillStyle = pal.c3; g.fill(); });
+  }
+
   function obstaculo(o) {
+    if (o.tipo === 'lengua') return lengua(o);
     if (o.tipo === 'costillas') {
       for (let i = 0; i < 3; i++) {
         const p = puntosCostilla(o, i);
@@ -1025,7 +1181,10 @@ const VIAJE = (() => {
   }
 
   function pintar() {
-    if (e.cp) pintarCoppe(); else { fondo(); paredes(); }
+    if (e.cp) pintarCoppe(); else {
+      fondo(); if (e.observa > 0) observa(); paredes();
+      if (e.despierta > 0) despertar(); if (e.jefa) jefaDibujo();
+    }
     e.obs.forEach(o => {
       if (e.enigma > 0 && o.tipo !== 'lumella') g.globalAlpha = .45;
       if (o.dormido) g.globalAlpha = .28;

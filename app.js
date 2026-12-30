@@ -487,6 +487,7 @@
       guiar: !datos.guiado,
       alEtapa: e => { $('etapa').textContent = arcano(e); datos.lejos = Math.max(datos.lejos ?? 0, e); },
       alRespiro: r => $('respiri').textContent = r + ' respiri a casa',
+      alArrullo: (a, meta) => $('respiri').textContent = 'arrúllala · ' + a + ' de ' + meta,
       alLuna: pintarLuna,
       susurro,
       punto: p => { datos.punto = p; datos.viaje = VIAJE.estado(); guardar(); },
