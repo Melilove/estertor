@@ -14,6 +14,7 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 - Tienes 4 latidos. Cada golpe apaga uno y el Estertor se acerca. Las gotas de Lumella lo alejan.
 - En VII, XIII y XVIII se guarda un punto de retorno.
 - Cada llegada a Bellisimalandia trae un gato. Elige cuál te acompaña: con la luna llena (8 Lumellas), tócala para usar su poder.
+- En Bellisimalandia te recibe **Fenira**. En su vestidor cambia de traje: Escamas al llegar, Corsé lila con las 8 gatas y Gata nocturna cuando se abra L'Ossario. Con las cuatro gatas de la puerta roja se ve el cierre.
 - Toca un gato en Bellisimalandia (o en «mis gatos») para visitarlo en su hábitat: duerme, se limpia o se pone de guatita.
 - El radar muestra lo que falta para llegar, en respiri.
 - Comparte tu nave: quien abra el enlace la verá en su radar.
@@ -24,7 +25,7 @@ hasta *Il Mondo* (XXI), donde está Bellisimalandia.
 
 Con los cuatro gatos en casa se abre la puerta roja: cuatro viajes cortos, uno por palo del tarot, para traer
 a las gatitas perdidas. Arrastra con un dedo y dispara el ronroneo de tu gato con el otro, hasta dos seguidos: las ondas duermen los filos.
-Ya están **Spade** (filos, con Spina al final) y **Coppe** (saltar de anillo en anillo, con Augurio al final), cada uno del As al Re con punto de retorno en el Fante. Bastoni y Denari llegan después.
+Ya están **Spade** (filos, con Spina al final) y **Coppe** (saltar de anillo en anillo, con Augurio al final), cada uno del As al Re con punto de retorno en el Fante. Están también **Bastoni** (con Onda al final) y **Denari** (con Ciuffo).
 
 ## Instalar en Android
 

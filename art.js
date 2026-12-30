@@ -80,6 +80,21 @@ const ARTE = (() => {
     .map((q, i) => E(q[0], q[1], 8 - i * .4, 8 - i * .4, hondo, coral, 1.5)).join('') +
     F('M126 46C128 32 118 24 104 24C114 30 116 38 116 46C118 52 124 52 126 46Z', coral, crema, 1) + E(104, 23, 3.6, 3.6, crema);
 
+  // Onda: audífonos, ondas a los lados y un cable con su enchufe en la punta de la cola.
+  const menta = '#7cffb2';
+  const audifonos = (izq, der, y, rx, ry, arco) => P(arco, menta, 5) +
+    [izq, der].map(x => E(x, y, rx, ry, noche, menta, 2.2) + E(x, y, rx * .38, ry * .38, menta)).join('');
+  const enchufe = (x, y) => F(`M${x - 3} ${y - 6}h12v12h-12Z`, menta, crema, 1) + P(`M${x + 9} ${y}h8`, crema, 3);
+
+  // Ciuffo: mulet ámbar, corto adelante y largo atrás, y dos moneditas en la sien.
+  const ambar = '#ff9f43';
+  const melena = () => F('M60 46C42 62 46 92 24 112C40 112 46 104 52 100C50 112 42 120 34 124C56 124 68 108 70 84Z', ambar, crema, 1) +
+    F('M100 46C118 62 114 92 136 112C120 112 114 104 108 100C110 112 118 120 126 124C104 124 92 108 90 84Z', ambar, crema, 1);
+  const copete = () => F('M64 40L67 24L73 34L79 16L85 33L94 21L96 40C86 34 74 34 64 40Z', ambar, crema, 1) + E(56, 36, 3, 3, oro) + E(54, 43, 2, 2, oro);
+  // el mismo peinado sobre la cabeza chica de la carita y de las poses
+  const mechas = () => F('M30 40C12 52 18 72 4 84C18 84 26 78 32 68ZM70 40C88 52 82 72 96 84C82 84 74 78 68 68Z', ambar, crema, 1);
+  const tupe = () => F('M34 38L37 20L43 32L50 12L56 31L65 19L66 38C57 33 43 33 34 38Z', ambar, crema, 1);
+
   const GATOS = [
     { nombre: 'la guardiana de la luna', dib: () =>
       F('M18 118C24 196 136 196 142 118C122 160 38 160 18 118Z', oro, crema, 1.2) +
@@ -112,14 +127,20 @@ const ARTE = (() => {
     { nombre: 'la tarotista', dib: () => G(0, 30, 1,
       velos(58, 102, 40, 120) + cola('M110 132C140 138 152 110 138 98C130 92 122 100 130 106', hondo, lila, 7) + sentado(hondo, lila) + tercerOjo(80, 34) +
       E(108, 32, 5, 6, 'none', oro, 1.6) + naipe(34, 112, -16, oro, estrella(0, 0, 6, oro)) + naipe(48, 130, 6, lila, F('M2-7C-8-6-8 7 2 8C-3 5-4-3 2-7Z', crema)) +
-      naipe(130, 130, 14, rosa, E(0, 0, 6, 6, 'none', rosa, 1.4) + P('M0-6V6M-6 0H6', rosa, .9))) }
+      naipe(130, 130, 14, rosa, E(0, 0, 6, 6, 'none', rosa, 1.4) + P('M0-6V6M-6 0H6', rosa, .9))) },
+    { nombre: 'la DJ de los parlantes', dib: () => G(0, 30, 1,
+      cola('M110 130C146 140 156 108 136 102C118 98 124 76 144 74', hondo, menta, 5) + enchufe(144, 74) + sentado(hondo, menta) +
+      audifonos(55, 105, 56, 8, 13, 'M55 52C46 6 114 6 105 52') +
+      P('M40 44q-8 12 0 24M31 38q-13 18 0 36M120 44q8 12 0 24M129 38q13 18 0 36', menta, 1.6, 'opacity=".75"')) },
+    { nombre: 'la del mulet', dib: () => G(0, 30, 1,
+      melena() + cola('M108 132C140 142 160 120 150 94', hondo, ambar, 12) + sentado(hondo, ambar) + copete()) }
   ];
 
   const gato = i => `<svg viewBox="0 0 176 196" aria-hidden="true">${GATOS[i].dib()}</svg>`;
 
   // El gato en vuelo: su carita sobre media luna. Cada uno con su color, ojos y señal.
   function carita(i) {
-    const linea = [crema, cian, rosa, oro, coral, lila][i], iris = i === 1 ? cian : oro, alta = i === 1 ? -10 : 0; // orejas de esfinge
+    const linea = [crema, cian, rosa, oro, coral, lila, menta, ambar][i], iris = i === 1 ? cian : oro, alta = i === 1 ? -10 : 0; // orejas de esfinge
     let s = F(`M26 56L22 ${22 + alta}L40 36Q50 33 60 36L78 ${22 + alta}L74 56C74 70 63 77 50 77C37 77 26 70 26 56Z`, hondo, linea, 4) +
       F(`M28 ${29 + alta}L37 38L29 45ZM72 ${29 + alta}L63 38L71 45Z`, rosa);
     s += i === 3 ? P('M33 56q6 7 12 0M55 56q6 7 12 0', oro, 3.6)
@@ -133,6 +154,8 @@ const ARTE = (() => {
     if (i === 4) s += signo(50, 45, 2) + [[80, 70], [89, 62], [91, 50], [87, 39]].map((q, n) => E(q[0], q[1], 5 - n * .5, 5 - n * .5, hondo, coral, 1.6)).join('') +
       F('M86 34C86 24 78 20 70 22C76 26 78 30 79 35Z', coral);
     if (i === 5) s = F('M28 36C10 52 14 74 20 82C28 70 30 62 30 52Z', '#4a2c78', lila, 1.5) + F('M72 36C90 52 86 74 80 82C72 70 70 62 70 52Z', '#4a2c78', lila, 1.5) + s + tercerOjo(50, 42);
+    if (i === 6) s += audifonos(24, 76, 55, 7, 11, 'M24 52C14 6 86 6 76 52');
+    if (i === 7) s = mechas() + s + tupe();
     const luna = F('M6 62C8 104 92 104 94 62C80 86 20 86 6 62Z', oro, crema, 2);
     return `<svg viewBox="0 0 100 100" aria-hidden="true">${luna}${G(12, 0, .76, s)}</svg>`;
   }
@@ -143,7 +166,7 @@ const ARTE = (() => {
 
   // Cabeza de cuerpo entero, con la misma identidad que la carita de vuelo.
   function cabeza(i, ojos, cx, cy, k, giro) {
-    const linea = [crema, cian, rosa, oro, coral, lila][i], iris = i === 1 ? cian : oro, alta = i === 1 ? -12 : 0;
+    const linea = [crema, cian, rosa, oro, coral, lila, menta, ambar][i], iris = i === 1 ? cian : oro, alta = i === 1 ? -12 : 0;
     let s = F(`M26 56L21 ${20 + alta}L40 36Q50 33 60 36L79 ${20 + alta}L74 56C76 70 64 79 50 79C36 79 24 70 26 56Z`, hondo, linea, 2.2) +
       F(`M27 ${28 + alta}L37 38L29 46ZM73 ${28 + alta}L63 38L71 46Z`, rosa);
     const abierto = x => F(`M${x - 8} 55Q${x} 46 ${x + 8} 54Q${x} 63 ${x - 8} 55Z`, iris, noche, .8) + E(x, 54.5, 1.7, 5, noche) + E(x + 2.4, 52.5, 1.3, 1.3, '#fff');
@@ -160,6 +183,8 @@ const ARTE = (() => {
     if (i === 3) s += estrella(50, 43, 6, oro);
     if (i === 4) s += signo(50, 40, 1.8);
     if (i === 5) s += tercerOjo(50, 40);
+    if (i === 6) s += audifonos(24, 76, 55, 7, 11, 'M24 52C14 6 86 6 76 52');
+    if (i === 7) s = mechas() + s + tupe();
     // (cx, cy) es donde queda el centro de la cara, con cualquier giro.
     const r = giro * Math.PI / 180, dx = 50 * k, dy = 52 * k;
     return G(cx - (dx * Math.cos(r) - dy * Math.sin(r)), cy - (dx * Math.sin(r) + dy * Math.cos(r)), k, s, giro);
@@ -174,6 +199,8 @@ const ARTE = (() => {
       return cuentas.map((q, n) => E(q[0], q[1], 5.4 - n * .25, 5.4 - n * .25, hondo, coral, 1.3)).join('') +
         G(b[0], b[1], 1, F('M2-4.5C10-5 14-1 18 0C14 1 10 5 2 4.5Z', coral, crema, .8) + E(20, 0, 2.6, 2.6, crema), giro);
     }
+    if (i === 6) return cola(camino, hondo, menta, 5) + enchufe(...camino.match(/[\d.]+/g).slice(-2).map(Number));
+    if (i === 7) return cola(camino, hondo, ambar, 11); // cola gordita y peinada
     return cola(camino, hondo, i === 3 ? oro : i === 5 ? lila : crema, i === 3 ? 9 : 7);
   }
   const lomo = (i, pts) => (i === 1 || i === 3) ? pts.map(q => E(q[0], q[1], 3, 2.4, oro, noche, .8)).join('')
@@ -290,64 +317,32 @@ const ARTE = (() => {
       s += E(34, 150, 15, 15, '#8d6ad6', crema, 1) + E(29, 144, 4, 6, '#fff', 'none', 1, 'opacity=".6"') + F('M22 168L26 160H42L46 168Z', oro);
       s += A('flota', naipe(168, 118, 12, oro, estrella(0, 0, 6, oro))) + A('flota lento', naipe(52, 52, -14, rosa, F('M2-7C-8-6-8 7 2 8C-3 5-4-3 2-7Z', crema)));
       return [s, 155];
+    },
+    () => { // la cabina de las ondas
+      let s = cielo() + A('flota', G(30, 108, 1, altavoz(0, 0, menta))) + A('flota rapido', G(170, 108, 1, altavoz(0, 0, rosa)));
+      s += '<rect y="158" width="200" height="42" fill="#102a2a"/>' + E(100, 168, 62, 13, noche, menta, 1.4) + E(100, 168, 40, 8, 'none', violeta, 1) + E(100, 168, 10, 3, menta);
+      [10, 17, 24, 14, 21, 11, 18, 25, 15, 22, 12].forEach((h, n) => s += `<rect class="titila" style="animation-delay:-${(n % 4) * .4}s" x="${24 + n * 14}" y="${200 - h}" width="7" height="${h}" fill="${n % 2 ? menta : rosa}" opacity=".5"/>`);
+      return [s, 155];
+    },
+    () => { // el salón de los espejos de oro
+      let s = cielo();
+      const espejo = (x, y, rx, ry) => E(x, y, rx + 4, ry + 4, oro, crema, 1) + E(x, y, rx, ry, '#2b2147', oro, 1) +
+        P(`M${x - rx * .5} ${y + ry * .2}L${x + rx * .1} ${y - ry * .6}M${x - rx * .1} ${y + ry * .45}L${x + rx * .45} ${y - ry * .2}`, crema, 1.4, 'opacity=".45"');
+      s += espejo(34, 82, 17, 29) + espejo(166, 82, 17, 29) + espejo(100, 34, 24, 17);
+      s += '<rect y="158" width="200" height="42" fill="#2a1f10"/>' + P('M0 158H200', oro, 1.5) + E(100, 168, 62, 11, '#3a2c12', oro, 1.2);
+      [[22, 176], [40, 188], [164, 180], [180, 190], [150, 192], [58, 180]].forEach(([x, y]) => s += E(x, y, 9, 4, oro, crema, .8) + E(x, y, 5, 2, 'none', '#8a6f2e', .8));
+      s += A('flota', estrella(64, 58, 4, oro)) + A('flota rapido', estrella(140, 48, 3.4, crema)) + A('flota lento', estrella(128, 108, 2.6, oro));
+      return [s, 155];
     }
   ];
 
   // i: qué gato. pose: 0 duerme, 1 se limpia, 2 de guatita.
   function habitat(i, pose) {
     const [dibujo, suelo] = HABITATS[i](), k = 1.12;
-    const gatito = E(100, suelo - 1, 52, 6, '#000', 'none', 1, 'opacity=".28"') + G(100 - 68 * k, suelo - 93 * k, k, POSES[pose][1](i, [crema, cian, rosa, oro, coral, lila][i]));
+    const gatito = E(100, suelo - 1, 52, 6, '#000', 'none', 1, 'opacity=".28"') + G(100 - 68 * k, suelo - 93 * k, k, POSES[pose][1](i, [crema, cian, rosa, oro, coral, lila, menta, ambar][i]));
     // El svg interior recorta lo que se sale del cuadro.
     return `<svg viewBox="0 0 200 200" aria-hidden="true"><svg width="200" height="200">${dibujo}${A(pose === 0 ? 'respira' : '', gatito)}</svg>` +
       `<rect x="2" y="2" width="196" height="196" rx="11" fill="none" stroke="${oro}" stroke-width="1.6"/></svg>`;
-  }
-
-  // Carta XXI. cuantos: gatos ya reunidos (1..4). nuevo: el que acaba de llegar.
-  function hogar(claveNave, cuantos, nuevo = -1) {
-    let s = `<rect width="200" height="360" rx="14" fill="${noche}"/>`;
-    for (let i = 0; i < 60; i++) {
-      const x = (i * 73) % 197 + 2, y = (i * 131) % 355 + 3, r = i % 9 ? .8 : 1.6;
-      s += `<g class="titila" style="animation-delay:-${(i % 7) * .4}s">${E(x, y, r, r, i % 4 ? crema : cian)}</g>`;
-    }
-    s += E(166, 92, 13, 13, hondo, rosa) + E(166, 92, 23, 5, 'none', oro, 1, 'transform="rotate(-18 166 92)"');
-    s += `<rect x="7" y="7" width="186" height="346" rx="12" fill="none" stroke="${oro}" stroke-width="1.8"/>` + T(100, 27, 'XXI', 13, oro);
-    for (let k = 0; k < 8; k++) {
-      const x = 40 + k * 17.15, y = 54 - Math.sin(k / 7 * Math.PI) * 16, r = 6;
-      s += E(x, y, r, r, hondo, oro, .7);
-      if (k === 4) s += E(x, y, r, r, crema);
-      else if (k) {
-        const o = k < 4 ? 1 : 0, rx = (k === 2 || k === 6) ? .01 : r * .55, vuelta = (k === 3 || k === 7) ? 1 : (k === 2) ? 1 : 0;
-        s += F(`M${x} ${y - r}A${r} ${r} 0 0 ${o} ${x} ${y + r}A${rx} ${r} 0 0 ${vuelta} ${x} ${y - r}Z`, crema);
-      }
-    }
-    let puerta = E(100, 218, 48, 11, hondo, rosa) + E(100, 171, 34, 50, 'none', oro, .8, 'opacity=".5"') + E(100, 171, 42, 60, 'none', rosa, .8, 'opacity=".3"') +
-      F('M78 214L78 158Q100 126 122 158L122 214Z', '#fff1c9', rojo, 4) + F('M78 214L78 158Q84 148 96 146L96 226Z', rojo, oro) + E(92, 188, 1.8, 1.8, oro) +
-      P('M121 156q9-2 4 10M122 168q10 0 4 11M122 181q9 1 3 11M121 193q8 3 1 10', cian, 2.2);
-    // Con los cuatro gatitos la puerta roja se abre del todo y sale luz.
-    const abierta = cuantos >= 4;
-    if (abierta) puerta += A('late', E(100, 171, 40, 60, rosa, 'none', 1, 'opacity=".22"') + F('M78 214L78 158Q100 126 122 158L122 214Z', '#fff9e6', oro, 3)) +
-      F('M78 214L58 226L58 150Q66 134 78 158Z', rojo, oro, 2) + P('M86 196l-24 20M114 196l24 20M100 190v30', '#fff1c9', 1.6, 'opacity=".8"') + estrella(100, 168, 10, crema);
-    s += A('flota lento', puerta);
-    const parlante = c => {
-      let o = `<rect x="-14" y="-28" width="28" height="56" rx="5" fill="${hondo}" stroke="${c}" stroke-width="1.4"/>` + E(0, -13, 6, 6, noche, oro, 1.2) + E(0, 10, 10, 10, noche, c, 1.6) + E(0, 10, 3.5, 3.5, c);
-      for (let i = 0; i < 3; i++) o += `<circle class="onda" style="animation-delay:-${i * .73}s" cx="0" cy="10" r="14" fill="none" stroke="${c}"/>`;
-      return o;
-    };
-    s += A('flota', G(30, 168, 1, parlante(cian), -9)) + A('flota rapido', G(170, 184, 1, parlante(rosa), 10));
-    const lugares = [[14, 218], [122, 214], [12, 62], [122, 100]];
-    for (let i = 0; i < Math.min(4, Math.max(1, cuantos)); i++) {
-      const dibujo = A(['flota', 'flota rapido', 'flota lento', 'flota'][i], G(lugares[i][0], lugares[i][1], .42, GATOS[i].dib()));
-      s += i === nuevo ? A('llega', dibujo) : dibujo;
-    }
-    s += A('flota rapido', G(79, 232, .42, hueso(claveNave, hondo, crema, noche, oro)));
-    for (let y = 30; y < 345; y += 13) [10, 190].forEach(x => s += E(x, y, 5, 4.2, hondo, cian, .9) + E(x, y, 1.5, 1.5, noche));
-    s += T(100, 318, 'Bellisimalandia', 18, crema);
-    // Zonas para visitar a cada gato que ya llegó.
-    for (let i = 0; i < Math.min(4, Math.max(1, cuantos)); i++) {
-      s += `<rect class="visitar" data-gato="${i}" x="${lugares[i][0]}" y="${lugares[i][1]}" width="74" height="82" rx="12" fill="transparent" role="button" tabindex="0" aria-label="Visitar a ${FICHAS_GATOS[i].apodo}"/>`;
-    }
-    if (abierta) s += `<rect class="visitar" data-puerta x="56" y="130" width="64" height="94" rx="12" fill="transparent" role="button" tabindex="0" aria-label="Cruzar la puerta roja"/>`;
-    return `<svg viewBox="0 0 200 360" role="group" aria-label="Bellisimalandia">${s}</svg>`;
   }
 
   // Las vértebras del borde del inicio y el símbolo que asoma en cada una.
@@ -367,5 +362,7 @@ const ARTE = (() => {
   };
   const simbolo = nombre => SIMBOLOS[nombre]();
 
-  return { musa, nave, fenix, hogar, habitat, gato, carita, vertebra, simbolo, poses: POSES.map(p => p[0]), gatos: GATOS };
+  const pose = (p, i) => POSES[p][1](i, [crema, cian, rosa, oro, coral, lila, menta, ambar][i]);
+
+  return { musa, nave, fenix, habitat, pose, gato, carita, vertebra, simbolo, poses: POSES.map(p => p[0]), gatos: GATOS };
 })();

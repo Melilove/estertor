@@ -92,19 +92,26 @@ const FRASES = [
 
 // El poder de cada gato, en el orden en que llegan.
 const PODERES = [
-  { nombre: 'Marea', texto: 'atrae las Lumellas y aclara La Luna' },
-  { nombre: 'Enigma', texto: 'detiene lo que hay y lo atraviesas' },
+  { nombre: 'Marea', texto: 'atrae las Lumellas y aclara La Luna',
+    en: { bastoni: 'agranda la franja de oro un momento', denari: 'agranda un momento el margen para acertar' } },
+  { nombre: 'Enigma', texto: 'detiene lo que hay y lo atraviesas',
+    en: { bastoni: 'vuelve piedra la ceniza: no quema', denari: 'las naves que hay te atraviesan sin dañarte' } },
   { nombre: 'Otra vida', texto: 'con la luna llena te revive, una vez' },
   { nombre: 'Órbita', texto: 'te cuida del próximo golpe' },
   { nombre: 'Aguijón', texto: 'duerme lo que viene; en Spade, tres ondas a la vez', // Spina
-    en: { viaje: 'duerme los tres obstáculos que vienen', spade: 'tres ondas a la vez', coppe: 'duerme cinco criaturas' } },
+    en: { viaje: 'duerme los tres obstáculos que vienen', spade: 'tres ondas a la vez', coppe: 'duerme cinco criaturas', bastoni: 'duerme las cuatro cenizas que vienen', denari: 'duerme las tres naves que vienen' } },
   { nombre: 'Presagio', texto: 'ves el camino y los peligros un poco antes', // Augurio
-    en: { viaje: 'ilumina en violeta por dónde pasar', spade: 'marca por dónde bajará cada filo', coppe: 'alarga la línea guía' } }
+    en: { viaje: 'ilumina en violeta por dónde pasar', spade: 'marca por dónde bajará cada filo', coppe: 'alarga la línea guía', bastoni: 'ves la ceniza antes de que llegue', denari: 'muestra antes por dónde llegan' } },
+  { nombre: 'Bajo', texto: 'un golpe de sueño duerme todo lo que hay en pantalla', // Onda
+    en: { bastoni: 'duerme la ceniza y enciende sola lo que cae' } },
+  { nombre: 'Brillo', texto: 'cada peligro que duermes suelta una Lumella', // Ciuffo
+    en: { viaje: 'lo que ves se vuelve Lumella', spade: 'cada filo que duermas suelta una Lumella', coppe: 'duerme tres criaturas y cada una deja Lumella',
+      bastoni: 'con la luna llena te devuelve un latido', denari: 'con la luna llena te devuelve un latido' } }
 ];
 // Lo que hace cada gata según dónde vaya.
 const poderEn = (i, donde) => (PODERES[i].en && PODERES[i].en[donde]) || PODERES[i].texto;
 
-// La Porta Rossa: cada palo va del As al Re. Por ahora están construidos Spade y Coppe.
+// La Porta Rossa: cada palo va del As al Re. Están construidos los cuatro.
 const CARTAS = ['As', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci', 'Fante', 'Cavaliere', 'Regina', 'Re'];
 const SEG_CARTA = 7.5, CARTA_PUNTO = 10; // el Fante guarda el punto de retorno
 const SALTOS_CARTA = 2; // en Coppe, cada carta son dos saltos de anillo en anillo
@@ -117,8 +124,16 @@ const PALOS = [
     paleta: { b: '#0b1030', c1: '#2a1b47', c2: '#a3468a', c3: '#f6e7f2' },
     susurros: { 0: ['La Porta Rossa', 'Augurio te espera'], 3: ['Nottara', 'las criaturas despiertan'], 4: ['I pianeti', 'los planetas se mueven'],
       7: ['La Corrente', 'una ola empuja tu salto'], 11: ['Si rompe', 'los planetas se quiebran'], 12: ['La Regina', 'sube por ti: no te quedes'] } },
-  { id: 'bastoni', nombre: 'Bastoni', es: 'bastos', color: '#ff6b6b', melodia: 'Il Falò' },
-  { id: 'denari', nombre: 'Denari', es: 'oros', color: '#ffd166', melodia: "L'Oro lento" }
+  // En Bastoni el fuego se guarda a mitad de la canción, en el Otto (punto).
+  { id: 'bastoni', nombre: 'Bastoni', es: 'bastos', color: '#ff6b6b', melodia: 'Il Falò', gata: 'Onda', clave: 5, punto: 7,
+    reglas: 'Toca cuando la brasa vaya de la línea dorada al parlante, en cualquier parte de su columna. La ceniza no se toca. Las brasas largas se mantienen.',
+    paleta: { b: '#1a0a14', c1: '#2a1b47', c2: '#a3303f', c3: '#e0c2ba' },
+    susurros: { 0: ['La Porta Rossa', 'Onda te espera'] } },
+  // En Denari la moneda se guarda al llegar las acorazadas, en el Sette (punto).
+  { id: 'denari', nombre: 'Denari', es: 'oros', color: '#ffd166', melodia: "L'Oro lento", gata: 'Ciuffo', clave: 6, punto: 6,
+    reglas: 'Las naves llegan de todos lados. Toca hacia donde vienen cuando crucen el aro. La acorazada pide tres ronroneos. Tu gata se lleva el huevo del anillo dorado.',
+    paleta: { b: '#08160f', c1: '#14392c', c2: '#4f7a62', c3: '#efe6c4' },
+    susurros: { 0: ['La Porta Rossa', 'Ciuffo te espera'] } }
 ];
 const carta = (n, palo) => CARTAS[n] + ' di ' + palo.nombre;
 
@@ -135,7 +150,11 @@ const FICHAS_GATOS = [
   { apodo: 'Spina', carta: 'Regina di Spade', lugar: 'el jardín de los cristales', gusta: 'guardar perlitas entre los cristales',
     historia: 'Lleva una perlita en la punta del aguijón para no pinchar a nadie. Renació trece veces y todavía se sonroja cuando ronronea.' },
   { apodo: 'Augurio', carta: 'Regina di Coppe', lugar: 'la tienda de los augurios', gusta: 'barajar antes de dormir',
-    historia: 'Baraja las cartas con la cola y siempre le sale el mismo as. Dice que es una buena noticia, pero no dice cuál.' }
+    historia: 'Baraja las cartas con la cola y siempre le sale el mismo as. Dice que es una buena noticia, pero no dice cuál.' },
+  { apodo: 'Onda', carta: 'Regina di Bastoni', lugar: 'la cabina de las ondas', gusta: 'dormir encima del bajo',
+    historia: 'Duerme encima de un parlante. Cuando despierta, toda Bellisimalandia mueve la cabeza a 124.' },
+  { apodo: 'Ciuffo', carta: 'Regina di Denari', lugar: 'el salón de los espejos de oro', gusta: 'mirarse en las monedas',
+    historia: 'Nadie le cortó el pelo: nació así, corto adelante y largo atrás. Se peina en el reflejo de una moneda.' }
 ];
 
 // La nave original. No la entrega el ritual.

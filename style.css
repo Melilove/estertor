@@ -149,6 +149,15 @@ button.peligro { background: var(--c2); }
 .poder b { display: block; font-weight: 400; font-size: 18px; }
 .poder span { display: block; font-size: 14px; }
 .poder em { display: block; font-style: normal; color: #ffd166; font-size: 14px; }
+.caritas.muchas { grid-template-columns: repeat(4, 1fr); gap: 6px 4px; margin-top: 0; }
+.muchas .carita span { width: 62px; height: 62px; padding: 4px; margin-bottom: 2px; }
+.muchas + .poder { padding: 6px 12px; line-height: 1.45; margin-top: 0; }
+/* En pantallas bajas, los botones de zarpar tienen que verse sin bajar. */
+@media (max-height: 700px) {
+  #zarpe { gap: 6px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  #zarpe .nota { font-size: 11px; line-height: 1.35; }
+  #zarpe button:not(.carita) { min-height: 0; padding-top: 7px; padding-bottom: 7px; }
+}
 #radar { justify-content: flex-start; }
 .radar { width: min(100%, 240px); }
 .radar svg { display: block; width: 100%; font-size: 11px; }
@@ -169,6 +178,7 @@ button.peligro { background: var(--c2); }
 .sombra svg { filter: brightness(0) invert(1); opacity: .14; }
 #gatos button.gato { border-color: #4a2c78; border-radius: 14px; }
 .visitar { cursor: pointer; }
+.jardin text { font-family: 'Share Tech Mono', monospace; }
 .visitar:focus-visible { stroke: #ffd166; outline: none; }
 
 #habitat { background: #160d2b; color: #f6e7f2; }
@@ -187,6 +197,43 @@ button.peligro { background: var(--c2); }
 #hogar button { color: #f6e7f2; border-color: #ff5fa8; }
 #hogar button.rosa { background: #ff5fa8; color: #160d2b; }
 #hog-texto { font-size: 14px; color: #ffd166; }
+/* El jardín va grande; lo que no cabe abajo se alcanza bajando. */
+#hog-carta.arte { flex: 0 0 auto !important; height: min(70vh, 640px); height: min(70dvh, 640px); }
+#hogar .fila button { font-size: 13px; }
+
+/* El jardín y la cola de Fenira se mueven despacio. */
+.jardin .mece { animation: jmece 6s ease-in-out infinite; transform-origin: 180px 396px; }
+.jardin .nada { animation: jnada 7s ease-in-out infinite; }
+.jardin .nada.dos { animation-delay: -3.5s; animation-duration: 8.5s; }
+.jardin .aleta { animation: jaleta 9s ease-in-out infinite; }
+.jardin .respira { animation: respira 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.cola { animation: cola 4.5s ease-in-out infinite; transform-origin: 122px 232px; }
+@keyframes jmece { 25% { transform: rotate(.9deg); } 75% { transform: rotate(-.9deg); } }
+@keyframes jnada { 50% { transform: translate(14px, -5px); } }
+@keyframes jaleta { 0%, 100% { transform: translateX(-20px); } 50% { transform: translateX(22px); } }
+@keyframes cola { 50% { transform: rotate(-5deg); } }
+
+/* El vestidor y el cierre. */
+#vestidor, #cierre { background: #160d2b; color: #f6e7f2; }
+#vestidor button, #cierre button { color: #f6e7f2; border-color: #ff5fa8; }
+#cierre button.principal { background: #ff5fa8; color: #160d2b; }
+#cierre .arte svg text { font-family: 'Share Tech Mono', monospace; }
+#ves-trajes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+#vestidor button.traje { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 1px solid #4a2c78; border-radius: 14px; padding: 4px 2px 8px; font-size: 12px; }
+#vestidor button.traje[aria-pressed="true"] { border: 2px solid #ffd166; }
+.traje span { position: relative; display: block; width: 100%; height: 96px; }
+.traje span svg { width: 100%; height: 100%; }
+.traje.cerrado span > svg:first-child { opacity: .35; }
+.traje span .candado { position: absolute; left: calc(50% - 16px); top: 32px; width: 32px; height: 32px; }
+.traje b { font-weight: 400; color: #ffd166; }
+.traje small { color: #c39bff; opacity: 1; }
+
+/* Fenira entre las llamas: no tapa los botones del vuelo. */
+#aparece { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; pointer-events: none; background: rgba(10, 4, 10, .5); animation: aparece 2.4s ease-in-out both; }
+#aparece.toca { pointer-events: auto; cursor: pointer; background: #12070f; animation-duration: 1.7s; }
+#aparece svg { width: 100%; height: 100%; }
+#aparece svg text { font-family: 'Share Tech Mono', monospace; }
+@keyframes aparece { 0% { opacity: 0; } 18%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* La Porta Rossa */
 button.roja { border: 2px solid #ff5fa8; background: #d42b3c; color: #fff3ee; }
@@ -207,6 +254,8 @@ button.roja { border: 2px solid #ff5fa8; background: #d42b3c; color: #fff3ee; }
 div.palo { opacity: .4; }
 #juego.spade { --b: #100a22; --c1: #2a1b47; --c2: #2f8f8a; --c3: #d4fbf5; color: var(--c3); }
 #juego.coppe { --b: #0b1030; --c1: #2a1b47; --c2: #a3468a; --c3: #f6e7f2; color: var(--c3); }
+#juego.bastoni { --b: #1a0a14; --c1: #2a1b47; --c2: #a3303f; --c3: #e0c2ba; color: var(--c3); }
+#juego.denari { --b: #08160f; --c1: #14392c; --c2: #4f7a62; --c3: #efe6c4; color: var(--c3); }
 .late { animation: late 1.8s ease-in-out infinite; }
 @keyframes late { 50% { opacity: .5; } }
 

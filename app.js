@@ -11,7 +11,13 @@
     gato: null, guiado: false, viajes: 0, lejos: null, lumellas: 0, aliadas: [],
     // La Porta Rossa: gatas rescatadas, punto de retorno del palo y quién acompaña.
     rescatadas: 0, puntoPalo: 0, viajePalo: null, gataPalo: null, guiadoDisparo: false,
-    puntoCoppe: 0, viajeCoppe: null, guiadoCoppe: false };
+    puntoCoppe: 0, viajeCoppe: null, guiadoCoppe: false,
+    puntoBastoni: 0, viajeBastoni: null, guiadoBastoni: false,
+    puntoDenari: 0, viajeDenari: null, guiadoDenari: false,
+    // El traje que lleva Fenira.
+    traje: 0 };
+  // Quien dibuja y juega el viaje en curso: VIAJE, FALO en Bastoni o DENARI.
+  let motor = VIAJE;
   try { Object.assign(datos, JSON.parse(localStorage.getItem(LLAVE)) || {}); } catch {}
   const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(datos)); } catch {} };
 
@@ -55,14 +61,38 @@
     return f;
   };
 
-  const pantallas = ['escena', 'historia', 'inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada'];
+  const pantallas = ['escena', 'historia', 'inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada', 'vestidor', 'cierre'];
   let enEspera = null; // versión nueva ya descargada
   // El aviso de versión nueva solo aparece en el inicio, para no interrumpir un viaje.
   const pintarNueva = () => $('nueva').hidden = !(enEspera && !$('inicio').hidden);
   function mostrar(...ids) {
+    quitarFenira();
     pantallas.forEach(p => $(p).hidden = !ids.includes(p)); pintarNueva();
     if (!ids.includes('escena')) ESCENA.terminar();
   }
+
+  // ---------- Fenira renace ----------
+  let relojFenira, alTerminar = null;
+  function quitarFenira() {
+    clearTimeout(relojFenira); alTerminar = null;
+    $('aparece').hidden = true; $('aparece').replaceChildren();
+  }
+  // Aparece un instante entre las llamas. Con «despues», se puede adelantar con un toque.
+  function renacer(despues) {
+    quitarFenira();
+    const a = $('aparece');
+    a.innerHTML = FENIRA.renacer(traje(), !!despues);
+    a.classList.toggle('toca', !!despues);
+    a.hidden = false;
+    alTerminar = despues || null;
+    relojFenira = setTimeout(seguirRenacer, despues ? 1700 : 2400);
+  }
+  function seguirRenacer() {
+    const sigue = alTerminar;
+    quitarFenira();
+    if (sigue) sigue();
+  }
+  $('aparece').onclick = seguirRenacer;
 
   // Las escenas se saltan con un toque.
   $('escena').onclick = () => { SONIDO.iniciar(); ESCENA.tocar(); };
@@ -174,7 +204,7 @@
 
   // ---------- Inicio ----------
   function inicio() {
-    tocando = false; VIAJE.terminar(); SONIDO.modo('menu');
+    tocando = false; motor.terminar(); SONIDO.modo('menu');
     if (pendiente) return verAliada();
     const n = activa();
     $('ini-nave').textContent = n ? 'nave ' + n.nombre : 'una nave viva te espera';
@@ -316,13 +346,13 @@
     if (reunidos() || datos.punto) zarpe(); else zarpar();
   }
   // Todas las que ya llegaron: las del bloque 1 y las rescatadas tras la puerta.
-  const conmigo = () => [...Array(reunidos()).keys(), ...[4, 5].slice(0, datos.rescatadas)];
+  const conmigo = () => [...Array(reunidos()).keys(), ...[4, 5, 6, 7].slice(0, datos.rescatadas)];
 
   // Una fila de caritas; abajo, solo el poder de la elegida.
   // clave: la gata que más ayuda en este viaje. No se anuncia: solo brilla.
   function compania(cuales, elegido, alElegir, donde, clave) {
     if (!cuales.length) return $('zar-gatos').replaceChildren();
-    const fila = el('div', 'caritas');
+    const fila = el('div', cuales.length > 6 ? 'caritas muchas' : 'caritas'); // con siete u ocho, de a cuatro
     fila.append(...cuales.map(i => {
       const b = boton('', i === clave ? 'carita brilla' : 'carita', () => alElegir(i));
       b.setAttribute('aria-pressed', elegido === i);
@@ -364,7 +394,11 @@
     denari: '<circle r="24"/><circle r="13"/><path d="M0-8Q0 0 8 0Q0 0 0 8Q0 0-8 0Q0 0 0-8Z"/>'
   };
   // Cada palo guarda su propio punto de retorno; Spade conserva los nombres de antes.
-  const CAMPOS = { spade: ['puntoPalo', 'viajePalo', 'guiadoDisparo'], coppe: ['puntoCoppe', 'viajeCoppe', 'guiadoCoppe'] };
+  const CAMPOS = { spade: ['puntoPalo', 'viajePalo', 'guiadoDisparo'], coppe: ['puntoCoppe', 'viajeCoppe', 'guiadoCoppe'],
+    bastoni: ['puntoBastoni', 'viajeBastoni', 'guiadoBastoni'], denari: ['puntoDenari', 'viajeDenari', 'guiadoDenari'] };
+  // Dónde se guarda el fuego en cada palo: casi siempre en el Fante.
+  const puntoDe = p => p.punto || CARTA_PUNTO;
+  const nombrePunto = p => CARTAS[puntoDe(p)];
   let palo = PALOS[0];
   // Van en orden: cada gata que traes abre la puerta siguiente.
   const abierto = (p, i) => !!CAMPOS[p.id] && datos.rescatadas >= i;
@@ -372,7 +406,6 @@
     if (reunidos() < 4) return inicio();
     SONIDO.modo('hogar');
     $('por-palos').replaceChildren(...PALOS.map((p, i) => {
-      // Por ahora están construidos Spade y Coppe.
       const c = abierto(p, i) ? boton('', 'palo', () => zarpePalo(p)) : el('div', 'palo');
       c.style.setProperty('--palo', p.color);
       c.innerHTML = `<svg viewBox="-30 -30 60 60" aria-hidden="true" fill="none" stroke="${p.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${SIGNOS[p.id]}</svg>`;
@@ -381,6 +414,7 @@
           : datos.rescatadas > i ? p.gata + ' ya está en casa' : 'del As al Re · entrar'));
       return c;
     }));
+    $('por-cierre').hidden = datos.rescatadas < 4;
     mostrar('porta');
   }
 
@@ -391,7 +425,8 @@
     if (!cuales.includes(datos.gataPalo)) datos.gataPalo = cuales.includes(datos.gato) ? datos.gato : 3;
     $('zar-titulo').textContent = p.nombre + ' · ¿quién ronronea contigo?';
     compania(cuales, datos.gataPalo, i => { datos.gataPalo = i; guardar(); zarpePalo(p); }, p.id, p.clave);
-    $('zar-ir').textContent = datos[kp] ? 'entrar desde el Fante' : 'entrar a ' + p.nombre;
+    if (p.reglas) $('zar-gatos').append(el('p', 'nota', p.reglas));
+    $('zar-ir').textContent = datos[kp] ? 'entrar desde el ' + nombrePunto(p) : 'entrar a ' + p.nombre;
     $('zar-cero').textContent = 'empezar desde el As';
     $('zar-cero').hidden = !datos[kp];
     $('zar-ir').onclick = () => { SONIDO.iniciar(); zarparPalo(); };
@@ -406,10 +441,12 @@
     mostrar('juego');
     PALOS.forEach(p => $('juego').classList.toggle(p.id, p === palo));
     aBordo = datos.gataPalo;
+    motor.terminar(); motor = palo.id === 'bastoni' ? FALO : palo.id === 'denari' ? DENARI : VIAJE;
     $('btn-onda').hidden = palo.id !== 'spade'; // el ronroneo que se dispara es de Spade
     $('btn-onda').dataset.cargas = 2;
+    $('btn-luna').hidden = motor !== VIAJE; // en Bastoni y Denari la gata actúa sola
     $('susurro').style.opacity = 0;
-    VIAJE.empezar({
+    motor.empezar({
       palo, hueso: n.hueso, nombre: n.nombre,
       etapa: prueba || datos[kp],
       gato: datos.gataPalo, gatos: 4, retrato: retrato(datos.gataPalo),
@@ -420,29 +457,29 @@
       alLuna: pintarLuna,
       alCargas: c => $('btn-onda').dataset.cargas = c,
       susurro,
-      punto: p => { datos[kp] = p; datos[kv] = VIAJE.estado(); guardar(); },
+      punto: p => { datos[kp] = p; datos[kv] = motor.estado(); guardar(); },
       lumella: () => datos.lumellas++,
       guiaLista: () => { datos[kg] = true; guardar(); },
       llegada: rescate,
       caida: caidaPalo
     });
-    datos[kv] = VIAJE.estado();
+    datos[kv] = motor.estado();
     guardar();
   }
 
   function caidaPalo(n) {
     const [kp, kv] = CAMPOS[palo.id];
-    datos[kv] = datos[kp] ? VIAJE.estado() : null;
+    datos[kv] = datos[kp] ? motor.estado() : null;
     guardar();
     SONIDO.modo('menu'); SONIDO.efecto('fenix');
     $('per-fenix').innerHTML = ARTE.fenix(activa().hueso);
     $('per-etapa').textContent = 'caíste en ' + carta(n, palo);
-    $('per-punto').textContent = datos[kp] ? 'último punto: ' + carta(datos[kp], palo) : 'el punto de retorno está en el ' + carta(CARTA_PUNTO, palo);
-    $('renacer').textContent = datos[kp] ? 'renacer en el Fante' : 'volver a empezar';
+    $('per-punto').textContent = datos[kp] ? 'último punto: ' + carta(datos[kp], palo) : 'el punto de retorno está en el ' + carta(puntoDe(palo), palo);
+    $('renacer').textContent = datos[kp] ? 'renacer en el ' + nombrePunto(palo) : 'volver a empezar';
     $('desde-cero').hidden = !datos[kp];
-    $('renacer').onclick = () => { SONIDO.iniciar(); zarparPalo(); };
+    $('renacer').onclick = () => { SONIDO.iniciar(); if (!datos[kp]) return zarparPalo(); SONIDO.efecto('fenix'); renacer(zarparPalo); };
     $('desde-cero').onclick = () => { datos[kp] = 0; SONIDO.iniciar(); zarparPalo(); };
-    VIAJE.terminar();
+    motor.terminar();
     mostrar('perdida');
   }
 
@@ -458,8 +495,10 @@
     $('res-historia').textContent = FICHAS_GATOS[gata].historia;
     $('res-poder').textContent = PODERES[gata].nombre + ': ' + PODERES[gata].texto;
     const sigue = PALOS[k + 1];
-    $('res-siguiente').textContent = 'La puerta de ' + sigue.nombre + (CAMPOS[sigue.id] ? ' ya está abierta.' : ' se abre pronto.');
-    VIAJE.terminar();
+    $('res-cierre').hidden = datos.rescatadas < 4;
+    $('res-siguiente').textContent = !sigue ? 'Las cuatro gatas de la puerta roja ya están en casa.'
+      : 'La puerta de ' + sigue.nombre + (CAMPOS[sigue.id] ? ' ya está abierta.' : ' se abre pronto.');
+    motor.terminar();
     mostrar('rescate');
   }
 
@@ -512,7 +551,9 @@
     mostrar('juego');
     PALOS.forEach(p => $('juego').classList.remove(p.id));
     aBordo = reunidos() ? datos.gato : null;
+    motor.terminar(); motor = VIAJE;
     $('btn-onda').hidden = true;
+    $('btn-luna').hidden = false;
     $('susurro').style.opacity = 0;
     VIAJE.empezar({
       hueso: n.hueso, nombre: n.nombre,
@@ -530,6 +571,7 @@
       punto: p => { datos.punto = p; datos.viaje = VIAJE.estado(); guardar(); },
       lumella: () => datos.lumellas++,
       guiaLista: () => { datos.guiado = true; guardar(); },
+      renace: () => renacer(),
       llegada,
       caida
     });
@@ -546,7 +588,7 @@
     $('per-punto').textContent = datos.punto ? 'último punto: ' + arcano(datos.punto) : 'el primer punto de retorno está en ' + arcano(PUNTOS[0]);
     $('renacer').textContent = datos.punto ? 'renacer en ' + romano(datos.punto) : 'volver a empezar';
     $('desde-cero').hidden = !datos.punto;
-    $('renacer').onclick = () => { SONIDO.iniciar(); zarpar(); };
+    $('renacer').onclick = () => { SONIDO.iniciar(); if (!datos.punto) return zarpar(); SONIDO.efecto('fenix'); renacer(zarpar); };
     $('desde-cero').onclick = () => { datos.punto = 0; SONIDO.iniciar(); zarpar(); };
     VIAJE.terminar();
     mostrar('perdida');
@@ -558,7 +600,8 @@
     if (nuevo) datos.gato = k - 1; // el recién llegado quiere acompañar
     guardar();
     SONIDO.modo('hogar');
-    $('hog-carta').innerHTML = ARTE.hogar(activa().hueso, k, nuevo ? k - 1 : -1);
+    recienLlegado = nuevo ? k - 1 : -1;
+    pintarJardin();
     $('hog-texto').textContent = activa().nombre + ', estás en casa. ' +
       (nuevo ? 'Llegó ' + FICHAS_GATOS[k - 1].apodo + ', ' + ARTE.gatos[k - 1].nombre + ' (' + k + ' de 4).' : 'Los cuatro gatos te esperaban.');
     $('hog-frase').textContent = '«' + saludo() + '» — Fenira';
@@ -568,11 +611,54 @@
     mostrar('hogar');
   }
 
+  // ---------- Fenira: su jardín, sus trajes y el cierre ----------
+  let recienLlegado = -1;
+  // Cuáles puede ponerse: el primero siempre; el corsé con las ocho gatas; el tercero espera a L'Ossario.
+  const ganado = n => n === 0 || (n === 1 && datos.rescatadas >= 4);
+  const traje = () => ganado(datos.traje) ? datos.traje : 0;
+  function pintarJardin() {
+    $('hog-carta').innerHTML = JARDIN({ hueso: activa().hueso, cuantos: Math.max(1, reunidos()), rescatadas: datos.rescatadas,
+      nuevo: recienLlegado, fenira: FENIRA.enJardin(traje()) });
+  }
+  let deEspaldas = false;
+  function verVestidor() {
+    SONIDO.modo('hogar');
+    $('ves-figura').innerHTML = FENIRA.entera(traje(), deEspaldas);
+    $('ves-espalda').textContent = deEspaldas ? 'ver de frente' : 'ver de espaldas';
+    $('ves-trajes').replaceChildren(...FENIRA.trajes.map((t, n) => {
+      const si = ganado(n), b = boton('', 'traje' + (si ? '' : ' cerrado'), () => {
+        if (!si) return aviso(t.falta);
+        datos.traje = n; guardar(); SONIDO.iniciar(); SONIDO.efecto('ronroneo'); verVestidor();
+      });
+      b.setAttribute('aria-pressed', si && n === traje());
+      const cara = el('span'); cara.innerHTML = FENIRA.busto(n);
+      if (!si) cara.insertAdjacentHTML('beforeend', '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ffd166" stroke-width="2.4"/><rect x="4" y="10" width="16" height="12" rx="3" fill="#ffd166"/></svg>');
+      b.append(cara, el('b', '', t.nombre), el('small', '', si ? (n === traje() ? 'puesto' : 'poner') : t.gana));
+      return b;
+    }));
+    mostrar('vestidor');
+  }
+  $('ves-espalda').onclick = () => { deEspaldas = !deEspaldas; verVestidor(); };
+  $('ves-volver').onclick = () => { pintarJardin(); mostrar('hogar'); };
+  $('hog-vestidor').onclick = () => { deEspaldas = false; verVestidor(); };
+
+  // El cierre se ve cuando las cuatro gatas de la puerta roja ya están en casa.
+  let trasCierre = porta;
+  function verCierre(volverA) {
+    trasCierre = volverA;
+    $('cie-escena').innerHTML = FENIRA.umbral(traje());
+    SONIDO.modo('hogar'); SONIDO.efecto('fenix');
+    mostrar('cierre');
+  }
+  $('cie-seguir').onclick = () => trasCierre();
+  $('res-cierre').onclick = () => verCierre(porta);
+  $('por-cierre').onclick = () => verCierre(porta);
+
   // ---------- Pausa y radar ----------
   const detenido = () => !$('pausa').hidden || !$('radar').hidden;
   function detener() {
     if ($('juego').hidden || detenido()) return false;
-    VIAJE.pausar(); SONIDO.pausar(); guardar(); // Android puede cerrar la app en segundo plano
+    motor.pausar(); SONIDO.pausar(); guardar(); // Android puede cerrar la app en segundo plano
     return true;
   }
   function pausar() {
@@ -580,17 +666,17 @@
     $('pau-hueso').innerHTML = ARTE.nave(activa().hueso);
     mostrar('juego', 'pausa');
   }
-  function continuar() { mostrar('juego'); SONIDO.iniciar(); VIAJE.seguir(); }
+  function continuar() { mostrar('juego'); SONIDO.iniciar(); motor.seguir(); }
 
   function dibujoRadar(r) {
     let s = '<g fill="none" stroke="var(--c1)" stroke-width="1.4"><circle cx="80" cy="80" r="74"/><circle cx="80" cy="80" r="50"/><circle cx="80" cy="80" r="26"/><path d="M80 6v148M6 80h148"/></g>';
     const barrido = 'style="transform-origin:80px 80px"';
     s += `<path class="barrido" ${barrido} d="M80 80L132 28" stroke="var(--c2)" stroke-width="1.5"/>`;
     s += `<circle cx="80" cy="14" r="6" fill="#ff5fa8"/><text x="90" y="17" fill="#ff5fa8">${r.palo ? r.palo.gata : 'casa'}</text>`;
-    const p = r.palo ? (r.etapa < CARTA_PUNTO ? CARTA_PUNTO : 0) : PUNTOS.find(x => x > r.etapa);
+    const p = r.palo ? (r.etapa < puntoDe(r.palo) ? puntoDe(r.palo) : 0) : PUNTOS.find(x => x > r.etapa);
     if (p) {
       const y = 80 - 66 * (p - r.etapa) / ((r.palo ? CARTAS.length : 21) - r.etapa);
-      s += `<path d="M80 ${y - 6}l5 6-5 6-5-6z" fill="#ffd166"/><text x="90" y="${y + 4}" fill="#ffd166">${r.palo ? 'Fante' : romano(p)}</text>`;
+      s += `<path d="M80 ${y - 6}l5 6-5 6-5-6z" fill="#ffd166"/><text x="90" y="${y + 4}" fill="#ffd166">${r.palo ? nombrePunto(r.palo) : romano(p)}</text>`;
     }
     datos.aliadas.slice(0, 6).forEach((a, i) => {
       const [x, y] = [[34, 52], [128, 92], [30, 104], [122, 50], [52, 34], [108, 122]][i];
@@ -604,9 +690,9 @@
 
   function radar() {
     if (!detener()) return;
-    const r = VIAJE.radar(), n = activa(), k = reunidos();
+    const r = motor.radar(), n = activa(), k = reunidos();
     const sigue = PUNTOS.find(x => x > r.etapa);
-    const proximo = r.palo ? (r.etapa < CARTA_PUNTO ? carta(CARTA_PUNTO, r.palo) : r.palo.gata) : sigue ? arcano(sigue) : 'Bellisimalandia';
+    const proximo = r.palo ? (r.etapa < puntoDe(r.palo) ? carta(puntoDe(r.palo), r.palo) : r.palo.gata) : sigue ? arcano(sigue) : 'Bellisimalandia';
     const gata = r.palo ? datos.gataPalo : datos.gato;
     $('rad-titulo').textContent = 'radar de ' + n.nombre;
     $('rad-dibujo').innerHTML = dibujoRadar(r);
@@ -693,8 +779,8 @@
   function verGatos(volverA) {
     regreso = volverA;
     const k = reunidos();
-    // Las de la puerta roja asoman de a una: primero Spina, después Augurio.
-    const lista = ARTE.gatos.slice(0, k >= 4 ? 4 + Math.min(2, datos.rescatadas + 1) : 4);
+    // Las de la puerta roja asoman de a una: Spina, Augurio, Onda y Ciuffo.
+    const lista = ARTE.gatos.slice(0, k >= 4 ? 4 + Math.min(4, datos.rescatadas + 1) : 4);
     const esta = i => i < 4 ? i < k : datos.rescatadas > i - 4;
     $('gat-cuenta').textContent = 'mis gatos · ' + lista.filter((_, i) => esta(i)).length + ' de ' + lista.length;
     $('gat-lista').replaceChildren(...lista.map((g, i) => {
@@ -706,7 +792,7 @@
       c.append(el('small', '', esta(i) ? PODERES[i].nombre + ': ' + PODERES[i].texto : '?'));
       return c;
     }));
-    $('gat-nota').textContent = (k < 4 ? 'Cada llegada a Bellisimalandia trae uno.' : 'Tras la puerta roja hay más.') + ' Toca uno para visitarlo.';
+    $('gat-nota').textContent = (k < 4 ? 'Cada llegada a Bellisimalandia trae uno.' : datos.rescatadas < 4 ? 'Tras la puerta roja hay más.' : 'Ya están las ocho en casa.') + ' Toca uno para visitarlo.';
     mostrar('gatos');
   }
 
@@ -737,7 +823,7 @@
   $('hab-volver').onclick = () => salirVisita();
   // En la carta de Bellisimalandia, cada gatito abre su hábitat.
   function elegirEnCarta(ev) {
-    if (ev.target.closest('[data-puerta]')) return cruzar();
+    if (ev.target.closest('[data-fenira]')) return $('hog-vestidor').click();
     const zona = ev.target.closest('[data-gato]');
     if (zona) visitar(Number(zona.dataset.gato), cartaHogar);
   }
@@ -845,6 +931,7 @@
   // En Android, mantener el dedo no debe abrir el menú del navegador.
   $('app').addEventListener('contextmenu', ev => ev.preventDefault());
 
+  document.body.insertAdjacentHTML('afterbegin', FENIRA.defs);
   $('ini-musa').innerHTML = ARTE.musa();
   pintarAjustes();
   leerEnlace();

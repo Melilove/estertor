@@ -43,7 +43,7 @@ const VIAJE = (() => {
   function nuevo(o) {
     const etapa = o.etapa || 0, v = o.viaje || {}, palo = o.palo || null;
     return { t: 0, reloj: etapa * (palo ? SEG_CARTA : SEG_ETAPA), etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
-      cp: palo && palo.id === 'coppe' ? nuevoCoppe(etapa) : null, presagio: 0, dormir: 0, observa: 0, despierta: 0, jefa: null, dormida: false, aparece: 0, menos: 0, firme: 0,
+      cp: palo && palo.id === 'coppe' ? nuevoCoppe(etapa) : null, presagio: 0, dormir: 0, observa: 0, despierta: 0, jefa: null, dormida: false, aparece: 0, menos: 0, firme: 0, brillo: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: !palo && etapa >= 13, otra: 5,
       palo, ondas: [], cargas: CARGAS, pulso: 0, espera: 0, aguijon: 0,
       nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
@@ -117,7 +117,11 @@ const VIAJE = (() => {
       for (const o of e.obs) {
         if (o.tipo === 'lumella') continue;
         const dormido = alcanza(w, o);
-        if (dormido) { dormido.sueno = .001; w.sube = 999; SONIDO.efecto('dormir'); break; }
+        if (dormido) {
+          dormido.sueno = .001; w.sube = 999; SONIDO.efecto('dormir');
+          if (e.brillo > 0) e.obs.push({ ...lumella(), x: w.x, y: o.y }); // Brillo de Ciuffo
+          break;
+        }
       }
     }
     e.ondas = e.ondas.filter(w => w.sube < 230);
@@ -334,8 +338,31 @@ const VIAJE = (() => {
       else if (e.palo) { e.aguijon = 6; susurrar('Aguijón', 'tres ondas a la vez'); }
       else { e.dormir = 3; dormirObstaculos(); susurrar('Aguijón', 'lo que viene se duerme'); }
     } else if (e.gato === 5) { e.presagio = 9; SONIDO.efecto('enigma'); susurrar('Presagio', 'ves un poco más allá'); }
+    else if (e.gato === 6) {
+      // Onda: duerme todo lo que hay a la vista.
+      if (e.cp) dormirCriaturas(4); // las que caben en la pantalla
+      else { e.obs.forEach(o => { if (o.tipo !== 'lumella') o.dormido = true; }); if (e.mano) soltarMano(); }
+      SONIDO.efecto('dormir'); susurrar('Bajo', 'todo lo que ves se duerme');
+    }
+    else if (e.gato === 7) brillar();
     else { e.orbita = true; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora te cuida'); }
     informar();
+  }
+
+  // Ciuffo: lo peligroso se vuelve luz. En cada juego, a su manera.
+  function brillar() {
+    SONIDO.efecto('luz');
+    if (e.cp) {
+      const antes = e.cp.mundo.filter(p => p.bicho && p.bicho.sueno).length;
+      dormirCriaturas(3);
+      const dormidas = e.cp.mundo.filter(p => p.bicho && p.bicho.sueno).length - antes;
+      for (let i = 0; i < dormidas; i++) { e.estertor = Math.max(0, e.estertor - LUZ * .6); cbs.lumella && cbs.lumella(); }
+      return susurrar('Brillo', 'tres criaturas dejan su luz');
+    }
+    if (e.palo) { e.brillo = 8; return susurrar('Brillo', 'cada filo dormido deja Lumella'); }
+    if (e.mano) soltarMano();
+    e.obs = e.obs.map(o => o.tipo === 'lumella' ? o : { ...lumella(), x: limitar(o.x ?? W / 2, 60, W - 60), y: Math.min(o.y ?? 0, navY() - 90) });
+    susurrar('Brillo', 'lo que ves se vuelve luz');
   }
 
   // Spina en el conducto: duerme los tres obstáculos que vienen, estén a la vista o por llegar.
@@ -719,9 +746,9 @@ const VIAJE = (() => {
     if (e.despierta) {
       const antes = e.despierta;
       e.despierta = Math.max(0, e.despierta - dt);
-      if (antes > 1.5 && e.despierta <= 1.5) { e.piel = true; e.fenix = 2.4; e.estertor = 0; SONIDO.efecto('fenix'); susurrar('Fenira', 'la nave arde y renace'); }
+      if (antes > 1.5 && e.despierta <= 1.5) { e.piel = true; e.fenix = 2.4; e.estertor = 0; SONIDO.efecto('fenix'); susurrar('Fenira', 'la nave arde y renace'); cbs.renace && cbs.renace(); }
     }
-    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'aguijon', 'presagio', 'observa'].forEach(k => e[k] = Math.max(0, e[k] - dt));
+    ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'aguijon', 'presagio', 'observa', 'brillo'].forEach(k => e[k] = Math.max(0, e[k] - dt));
     e.estertor = Math.max(0, e.estertor - BAJA * dt);
     e.x += (e.meta - e.x) * Math.min(1, dt * 18);
     const borde = pared(navY()) + RADIO;
@@ -1254,7 +1281,8 @@ const VIAJE = (() => {
 
   // ---------- Dedo ----------
   lienzo.addEventListener('pointerdown', ev => {
-    if (e && e.cp) return soltar(); // en Coppe basta tocar
+    if (!e) return; // en Bastoni el lienzo lo usa FALO
+    if (e.cp) return soltar(); // en Coppe basta tocar
     if (dedo !== null) return; // manda el primer dedo; los demás se ignoran
     dedo = ev.pointerId; ultimoX = sacudida.desde = ev.clientX; sacudida.dir = 0;
     try { lienzo.setPointerCapture(ev.pointerId); } catch {}

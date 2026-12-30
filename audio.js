@@ -117,8 +117,66 @@ const SONIDO = (() => {
     lfo.start(t); lfo.stop(t + dur + .05);
   }
 
+  // Il Falò (Bastoni): 124 de bombo roto, caja, bajo ácido y sirena.
+  const FALO_BAJO = notas('E2 . E2 E3 . E2 F2 . E2 . G2 E2 . Bb2 A2 . E2 . E2 E3 . E2 F2 . G2 . E3 . D3 . B2 F2');
+  function hoguera(t, sd, p) {
+    const s = p % 16, i = p % 32;
+    if (s === 0 || s === 2 || s === 10 || s === 11) bombo(t, .72);
+    if (s === 4 || s === 12) caja(t, .5);
+    if (s === 7 || s === 15) caja(t, .14);
+    plato(t, s % 4 === 2 ? .11 : .045, .04);
+    if (FALO_BAJO[i]) acido(t, FALO_BAJO[i], sd, 900 + Math.abs(Math.sin(p / 20)) * 2200, .15);
+    if (i === 6 || i === 14) {
+      const b = filtro('bandpass', 1300, 1.2, env(t, .14, .16, dist));
+      notas('E4 G4 B4').forEach(f => osc('sawtooth', f, t, .16, b));
+    }
+    if (p % 64 === 48) {
+      const o = osc('triangle', 480, t, sd * 14, env(t, .07, sd * 14, salida, sd * 4));
+      o.frequency.exponentialRampToValueAtTime(1350, t + sd * 8);
+      o.frequency.exponentialRampToValueAtTime(600, t + sd * 14);
+    }
+  }
+  // L'Oro lento (Denari): bajo que salta, balanceo y un silbido que resbala.
+  const ORO_BAJO = notas('G1 . . G2 . G1 . . Bb1 . C2 . . C3 D2 . G1 . . G2 . G1 F2 . Eb2 . . Eb3 . D2 . F2');
+  const ORO_SILBO = notas('D5 . . . . . . . F5 . . G5 . . . . D5 . . . . . C5 . Bb4 . . . A4 . . .');
+  const ORO_COLCHON = notas('G3 Bb3 D4 F4');
+  function orolento(t, sd, p) {
+    const s = p % 16, i = p % 32;
+    if (s % 2) t += sd * .2; // balanceo
+    if (s === 0 || s === 7 || s === 10) bombo(t, .6);
+    if (s === 8) caja(t, .46);
+    plato(t, s % 4 === 2 ? .08 : .025, .045);
+    if (ORO_BAJO[i]) { // golpeado, con el filtro que se cierra rápido
+      const d = sd * 1.7, b = filtro('lowpass', 2800, 6, env(t, .24, d));
+      b.frequency.setValueAtTime(2800, t); b.frequency.exponentialRampToValueAtTime(220, t + d * .7);
+      osc('square', ORO_BAJO[i], t, d, b);
+    }
+    if (ORO_SILBO[i]) {
+      let antes = i; do { antes = (antes + 31) % 32; } while (!ORO_SILBO[antes]);
+      const d = sd * (i === 8 ? 7 : 5), g = env(t, .075, d, salida, .02); g.connect(eco);
+      const o = osc('sine', ORO_SILBO[antes], t, d, g);
+      o.frequency.exponentialRampToValueAtTime(ORO_SILBO[i], t + .11);
+      const lfo = ctx.createOscillator(), cuanto = ctx.createGain();
+      lfo.frequency.value = 6; cuanto.gain.value = ORO_SILBO[i] * .012; lfo.connect(cuanto); cuanto.connect(o.frequency);
+      lfo.start(t + .15); lfo.stop(t + d + .05);
+    }
+    if (p % 32 === 0) ORO_COLCHON.forEach(f => osc('sawtooth', f * 1.003, t, sd * 30, filtro('lowpass', 900, 1, env(t, .018, sd * 30, salida, sd * 15))));
+  }
+  // La canción de Bastoni sigue el reloj del juego, para que brasas y bombos caigan juntos.
+  let tema = null, golpe = 0;
+  function tocarTema() {
+    const cero = tema && tema.cero();
+    if (cero === null || cero === undefined) return;
+    while (golpe < tema.pasos && cero + tema.tiempo(golpe / 4) < ctx.currentTime + .15) {
+      const t = cero + tema.tiempo(golpe / 4);
+      if (t >= ctx.currentTime - .02) (modo === 'denari' ? orolento : hoguera)(t, tema.tiempo((golpe + 1) / 4) - tema.tiempo(golpe / 4), golpe);
+      golpe++;
+    }
+  }
+
   function secuencia() {
     if (!ctx || ctx.state !== 'running') return;
+    if (modo === 'bastoni' || modo === 'denari') return tocarTema();
     if (prox < ctx.currentTime) prox = ctx.currentTime + .03;
     while (prox < ctx.currentTime + .12) {
       suave += (peligro - suave) * .05;
@@ -164,6 +222,12 @@ const SONIDO = (() => {
     else if (tipo === 'luz') [880, 1318.5, 1760].forEach((f, i) => nota(t + i * .06, f, .1));
     else if (tipo === 'fenix') [220, 330, 440, 660, 880].forEach((f, i) => nota(t + i * .11, f, .14));
     else if (tipo === 'mano') soplo(t, .4, filtro('bandpass', 600, 8, env(t, .35, .4)));
+    else if (tipo === 'brasa') soplo(t, .09, filtro('bandpass', 3200, 1.5, env(t, .25, .09)));
+    else if (tipo === 'zum') { // un ronroneo corto con tintineo de moneda
+      for (let i = 0; i < 6; i++) osc('triangle', 98, t + i * .037, .03, env(t + i * .037, .3, .032));
+      osc('sine', 1568, t, .16, env(t, .06, .16));
+    }
+    else if (tipo === 'ovillo') { const o = osc('triangle', 330, t, .22, env(t, .12, .22, salida, .02)); o.frequency.exponentialRampToValueAtTime(880, t + .18); }
     else if (tipo === 'dormir') [784, 523.3].forEach((f, i) => nota(t + i * .08, f, .07));
     else if (tipo === 'onda') [392, 587.3].forEach((f, i) => nota(t + i * .04, f, .06));
     else if (tipo === 'ultimo') { latido(t, .7); latido(t + .18, .45); }
@@ -179,7 +243,11 @@ const SONIDO = (() => {
 
   return {
     iniciar() { preparar(); if (ctx && ctx.state === 'suspended') ctx.resume(); },
-    modo(m) { modo = m; paso = 0; if (m !== 'juego' && m !== 'spade' && m !== 'coppe') { peligro = 0; suave = 0; } },
+    modo(m) { modo = m; paso = 0; tema = null; if (m !== 'juego' && m !== 'spade' && m !== 'coppe') { peligro = 0; suave = 0; } },
+    cancion(c) { tema = c; golpe = c.desde; },
+    // La hora del audio; null mientras no esté sonando.
+    hora: () => ctx && ctx.state === 'running' ? ctx.currentTime : null,
+    atraso: () => ctx ? ctx.outputLatency || ctx.baseLatency || 0 : 0,
     peligro(x) { peligro = Math.max(0, Math.min(1, x)); },
     activar(si) { activo = si; if (salida) salida.gain.value = si ? .8 : 0; },
     pausar() { if (ctx) ctx.suspend(); },

@@ -138,13 +138,31 @@
       <div id="hog-carta" class="arte"></div>
       <p id="hog-texto"></p>
       <p id="hog-frase" class="nota"></p>
-      <p class="nota">toca un gatito para visitarlo</p>
+      <p class="nota">toca un gatito o a Fenira</p>
       <p class="nota" id="hog-espera">La puerta roja espera a los cuatro gatitos.</p>
-      <button id="hog-puerta" class="roja" hidden>cruzar la puerta roja</button>
+      <div class="fila">
+        <button id="hog-vestidor">vestidor</button>
+        <button id="hog-puerta" class="roja" hidden>la puerta roja</button>
+      </div>
       <button data-accion="compartir" class="principal rosa">compartir</button>
-      <button id="ver-gatos">mis gatos</button>
-      <button id="viajar">volver a viajar</button>
-      <button data-accion="salir">inicio</button>
+      <div class="fila">
+        <button id="ver-gatos">mis gatos</button>
+        <button id="viajar">volver a viajar</button>
+        <button data-accion="salir">inicio</button>
+      </div>
+    </section>
+
+    <section id="vestidor" class="pantalla" hidden>
+      <h2>El vestidor de Fenira</h2>
+      <div id="ves-figura" class="arte"></div>
+      <button id="ves-espalda">ver de espaldas</button>
+      <div id="ves-trajes"></div>
+      <button id="ves-volver">volver</button>
+    </section>
+
+    <section id="cierre" class="pantalla" hidden>
+      <div id="cie-escena" class="arte"></div>
+      <button id="cie-seguir" class="principal">seguir</button>
     </section>
 
     <section id="nave" class="pantalla" hidden>
@@ -176,6 +194,7 @@
       <p class="sub">cuatro viajes cortos, en orden</p>
       <div id="por-palos" class="palos"></div>
       <p class="nota">Spade: arrastra con un dedo y dispara el ronroneo con el otro. Coppe: toca para soltarte de cada anillo.</p>
+      <button id="por-cierre" hidden>ver el cierre</button>
       <button data-accion="salir">inicio</button>
     </section>
 
@@ -186,6 +205,7 @@
       <p id="res-historia" class="nota"></p>
       <p id="res-poder" class="sub"></p>
       <p id="res-siguiente" class="nota"></p>
+      <button id="res-cierre" class="principal" hidden>cruzar el umbral</button>
       <button id="res-visitar" class="principal">visitarla</button>
       <button id="res-volver">volver a la puerta roja</button>
       <button data-accion="salir">inicio</button>
@@ -200,13 +220,17 @@
       <button id="ali-no">ahora no</button>
     </section>
 
+    <div id="aparece" hidden></div>
     <p id="aviso" role="status"></p>
   </main>
   <script src="version.js"></script>
   <script src="data.js"></script>
   <script src="art.js"></script>
+  <script src="fenira.js"></script>
   <script src="audio.js"></script>
   <script src="game.js"></script>
+  <script src="falo.js"></script>
+<script src="denari.js"></script>
   <script src="escenas.js"></script>
   <script src="app.js"></script>
 </body>
