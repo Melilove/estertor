@@ -52,12 +52,14 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 #bloques { position: absolute; bottom: calc(100% + 6px); left: 50%; width: 244px; margin-left: -122px; display: flex; flex-direction: column; gap: 12px; }
 #bloques::before { content: ''; position: absolute; left: 31px; top: 30px; bottom: -10px; border-left: 3px dashed var(--c2); }
 .bloque { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 0; border: 0; border-radius: 14px; text-align: left; animation: sube .3s ease-out both; }
-.bloque:nth-child(2) { animation-delay: .07s; }
-.bloque:nth-child(1) { animation-delay: .14s; }
+.bloque:nth-child(3) { animation-delay: .05s; }
+.bloque:nth-child(2) { animation-delay: .1s; }
+.bloque:nth-child(1) { animation-delay: .15s; }
 .bloque svg { width: 63px; height: 40px; flex-shrink: 0; overflow: visible; }
 .bloque b { display: block; font-weight: 400; font-size: 14px; color: #fff3ee; }
 .bloque small { font-size: 12px; opacity: 1; color: #ffd166; }
 .bloque.cerrado small, .bloque.cerrado b { color: var(--c3); opacity: .65; }
+.bloque.cerrado .llama { opacity: .35; }
 @keyframes sube { from { opacity: 0; transform: translateY(24px); } }
 #inicio.abierto #ini-musa { opacity: .14; }
 #inicio.abierto #ini-ficha, #inicio.abierto #huesos { visibility: hidden; }

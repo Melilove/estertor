@@ -227,6 +227,7 @@
       `<ellipse rx="23" ry="21" fill="var(--c1)" stroke="${borde}" stroke-width="2"/>${dibujo}</svg>`;
   }
   const DIBUJOS = {
+    fuego: '<g class="llama"><path d="M0 14C-12 12-13 0-7-7C-6-2-3-1-2-3C-5-9 0-14 5-17C3-9 13-7 12 3C11 11 6 14 0 14Z" fill="#ff8a3d" stroke="#ffd166" stroke-width="1.6"/><path d="M1 12C-4 11-5 5-1 1C0 5 3 4 3 1C7 5 6 11 1 12Z" fill="#ffd166"/></g>',
     viaje: `<g transform="translate(-15 -16) scale(.3)"><path d="${HUESOS.sacro.d}" fill="var(--b)" stroke="var(--c3)" stroke-width="6"/><ellipse cx="50" cy="52" rx="7" ry="10" fill="#fff3ee"/></g>`,
     puerta: '<path d="M-10 13V-4C-10-18 10-18 10-4V13Z" fill="#d42b3c" stroke="#ff5fa8" stroke-width="2"/><circle cx="5" cy="3" r="1.8" fill="#ffd166"/>',
     hueso: '<g stroke="#8a5a5a" fill="#8a5a5a"><path d="M-7 7L7-7" stroke-width="4"/><path d="M-9 6a2.6 2.6 0 1 0 .1 0M-6 9a2.6 2.6 0 1 0 .1 0M9-11a2.6 2.6 0 1 0 .1 0M6-14a2.6 2.6 0 1 0 .1 0" stroke="none"/></g>'
@@ -237,7 +238,7 @@
     return b;
   }
   function abrirBloques(si) {
-    const puerta = !!activa() && reunidos() >= 4;
+    const puerta = !!activa() && reunidos() >= 4, casa = !!activa() && reunidos() >= 1;
     $('inicio').classList.toggle('abierto', si);
     $('bloques').hidden = !si;
     $('des-texto').textContent = si ? 'cerrar' : 'despertar';
@@ -248,6 +249,8 @@
       bloque('#8a5a5a', 'hueso', 'III · l’ossario', 'pronto', () => aviso('L’Ossario se abre pronto'), true),
       bloque(puerta ? '#ff5fa8' : '#8a5a5a', 'puerta', 'II · la puerta roja', puerta ? '4 palos' : 'junta los 4 gatitos',
         () => puerta ? cruzar() : aviso('La puerta roja espera a los cuatro gatitos'), !puerta),
+      bloque(casa ? '#ffd166' : '#8a5a5a', 'fuego', 'Bellisimalandia', casa ? 'Fenira y tus gatas' : 'termina el viaje una vez',
+        () => casa ? volverACasa() : aviso('Bellisimalandia se abre cuando termines el viaje'), !casa),
       bloque('var(--c3)', 'viaje', 'I · el viaje', activa() && datos.punto ? 'sigue desde ' + romano(datos.punto) : '22 arcanos', preparar));
   }
   $('des-hueso').innerHTML = sacro();
@@ -602,13 +605,26 @@
     SONIDO.modo('hogar');
     recienLlegado = nuevo ? k - 1 : -1;
     pintarJardin();
-    $('hog-texto').textContent = activa().nombre + ', estás en casa. ' +
-      (nuevo ? 'Llegó ' + FICHAS_GATOS[k - 1].apodo + ', ' + ARTE.gatos[k - 1].nombre + ' (' + k + ' de 4).' : 'Los cuatro gatos te esperaban.');
+    VIAJE.terminar();
+    abrirHogar(nuevo ? 'Llegó ' + FICHAS_GATOS[k - 1].apodo + ', ' + ARTE.gatos[k - 1].nombre + ' (' + k + ' de 4).' : 'Los cuatro gatos te esperaban.');
+  }
+
+  // Lo que se lee bajo el jardín, se llegue volando o desde el inicio.
+  function abrirHogar(noticia) {
+    const k = reunidos();
+    $('hog-texto').textContent = activa().nombre + ', estás en casa. ' + noticia;
     $('hog-frase').textContent = '«' + saludo() + '» — Fenira';
     $('hog-puerta').hidden = k < 4;
     $('hog-espera').hidden = k >= 4;
-    VIAJE.terminar();
     mostrar('hogar');
+  }
+  // Quien ya llegó una vez puede volver sin repetir el viaje.
+  function volverACasa() {
+    SONIDO.iniciar(); SONIDO.modo('hogar');
+    recienLlegado = -1;
+    pintarJardin();
+    const k = reunidos();
+    abrirHogar(k >= 4 ? 'Los cuatro gatos te esperaban.' : 'Van ' + k + ' de 4 gatitos en casa.');
   }
 
   // ---------- Fenira: su jardín, sus trajes y el cierre ----------

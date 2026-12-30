@@ -278,14 +278,33 @@ const FALO = (() => {
     trazo(piedra ? '#c9c4d6' : '#8b84a0', Math.max(1.2, r * .14));
     if (vista) ovalo(x, y, r + 5, r + 5, null, '#c39bff', 1.5);
   }
+  // La cola de Estertor: vértebras con espinas y una punta de arpón que tapa la llegada al parlante.
   function cola(carril, k) {
-    const desde = carril === 2 ? W + 14 : -14, hasta = punto(carril, .86, SALIDA), n = 18; // tapa la llegada al parlante
+    const lado = carril === 2 ? 1 : -1, desde = carril === 2 ? W + 14 : -14, hasta = punto(carril, .86, SALIDA);
     const fx = desde + (hasta.x - desde) * k, fy = hasta.y + (1 - k) * 90;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n, x = desde + (fx - desde) * u, y = hasta.y - 70 + (fy - hasta.y + 70) * u - Math.sin(u * Math.PI) * 38 + Math.sin(e.t * 3 + i * .5) * 3;
-      ovalo(x, y, 24 - u * 4, 24 - u * 4, '#2a1b47', '#c39bff', 2);
+    // Una curva desde el borde hasta la base de la punta.
+    const x0 = desde, y0 = hasta.y - 70, x2 = fx, y2 = fy - 42 * k, x1 = fx + lado * 8, y1 = hasta.y - 135;
+    const en = u => {
+      const m = 1 - u, onda = Math.sin(e.t * 3 + u * 9) * 3 * (1 - u);
+      return { x: m * m * x0 + 2 * m * u * x1 + u * u * x2, y: m * m * y0 + 2 * m * u * y1 + u * u * y2 + onda,
+        a: Math.atan2(m * (y1 - y0) + u * (y2 - y1), m * (x1 - x0) + u * (x2 - x1)) };
+    };
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); trazo('#a3303f', 10);
+    const n = Math.max(6, Math.round((Math.abs(fx - desde) + 90) / 29));
+    for (let i = 0; i < n; i++) {
+      const q = en((i + .4) / n), s = 1.3 - .45 * i / n;
+      g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.scale(s, s);
+      g.beginPath(); g.moveTo(-5, -10); g.lineTo(-13, -23); g.lineTo(3, -12); g.quadraticCurveTo(8, 0, 3, 12); g.lineTo(-13, 23); g.lineTo(-5, 10); g.quadraticCurveTo(-1, 0, -5, -10); g.closePath();
+      g.fillStyle = '#e0c2ba'; g.fill(); trazo('#4a121c', 1.4);
+      ovalo(0, 0, 2.4, 3.2, '#4a121c');
+      g.restore();
     }
-    ovalo(fx, fy, 38 * k, 56 * k, '#2a1b47', '#c39bff', 2);
+    g.save(); g.translate(fx, fy); g.rotate(Math.PI / 2 + lado * .12); g.scale(k || .01, k || .01);
+    g.beginPath(); g.moveTo(-46, -11); g.lineTo(-30, -12); g.lineTo(-42, -42); g.quadraticCurveTo(38, -46, 62, 0);
+    g.quadraticCurveTo(38, 46, -42, 42); g.lineTo(-30, 12); g.lineTo(-46, 11); g.closePath();
+    g.fillStyle = '#e0c2ba'; g.fill(); trazo('#a3303f', 3);
+    g.beginPath(); g.moveTo(-26, 0); g.lineTo(42, 0); trazo('#a3303f', 2.5);
+    g.restore();
   }
   // Tu gata, arriba a la izquierda, con su luna alrededor.
   function compania(t) {
