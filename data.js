@@ -97,7 +97,7 @@ const PODERES = [
   { nombre: 'Otra vida', texto: 'con la luna llena te revive, una vez' },
   { nombre: 'Órbita', texto: 'te cuida del próximo golpe' },
   { nombre: 'Aguijón', texto: 'duerme lo que viene; en Spade, tres ondas a la vez', // Spina
-    en: { viaje: 'duerme los tres obstáculos que vienen', spade: 'tres ondas a la vez', coppe: 'duerme tres criaturas' } },
+    en: { viaje: 'duerme los tres obstáculos que vienen', spade: 'tres ondas a la vez', coppe: 'duerme cinco criaturas' } },
   { nombre: 'Presagio', texto: 'ves el camino y los peligros un poco antes', // Augurio
     en: { viaje: 'ilumina en violeta por dónde pasar', spade: 'marca por dónde bajará cada filo', coppe: 'alarga la línea guía' } }
 ];
@@ -115,7 +115,8 @@ const PALOS = [
     susurros: { 0: ['La Porta Rossa', 'Spina te espera'], 3: ['Forbici', 'los filos se cierran'], 12: ['La Regina', 'Spina está muy cerca'] } },
   { id: 'coppe', nombre: 'Coppe', es: 'copas', color: '#ff5fa8', melodia: 'La Corrente', gata: 'Augurio', clave: 4, lunaInicial: 4,
     paleta: { b: '#0b1030', c1: '#2a1b47', c2: '#a3468a', c3: '#f6e7f2' },
-    susurros: { 0: ['La Porta Rossa', 'Augurio te espera'], 3: ['La Corrente', 'las criaturas despiertan'], 12: ['La Regina', 'Augurio está muy cerca'] } },
+    susurros: { 0: ['La Porta Rossa', 'Augurio te espera'], 3: ['Nottara', 'las criaturas despiertan'], 4: ['I pianeti', 'los planetas se mueven'],
+      7: ['La Corrente', 'una ola empuja tu salto'], 11: ['Si rompe', 'los planetas se quiebran'], 12: ['La Regina', 'sube por ti: no te quedes'] } },
   { id: 'bastoni', nombre: 'Bastoni', es: 'bastos', color: '#ff6b6b', melodia: 'Il Falò' },
   { id: 'denari', nombre: 'Denari', es: 'oros', color: '#ffd166', melodia: "L'Oro lento" }
 ];

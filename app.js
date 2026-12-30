@@ -457,11 +457,11 @@
   function retrato(i) {
     if (retratos[i]) return retratos[i];
     const hoja = retratos[i] = document.createElement('canvas');
-    hoja.width = hoja.height = 120;
+    hoja.width = hoja.height = 240;
     const imagen = new Image();
-    imagen.onload = () => hoja.getContext('2d').drawImage(imagen, 0, 0, 120, 120);
+    imagen.onload = () => hoja.getContext('2d').drawImage(imagen, 0, 0, 240, 240);
     imagen.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      ARTE.carita(i).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" '));
+      ARTE.carita(i).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" '));
     return hoja;
   }
 
