@@ -43,11 +43,12 @@ const VIAJE = (() => {
   function nuevo(o) {
     const etapa = o.etapa || 0, v = o.viaje || {}, palo = o.palo || null;
     return { t: 0, reloj: etapa * (palo ? SEG_CARTA : SEG_ETAPA), etapa: -1, inicial: etapa, dist: 0, x: W / 2, meta: W / 2, estertor: 0,
-      cp: palo && palo.id === 'coppe' ? nuevoCoppe(etapa) : null, presagio: 0,
+      cp: palo && palo.id === 'coppe' ? nuevoCoppe(etapa) : null, presagio: 0, dormir: 0,
       inmune: 0, obs: [], falta: 150, luces: 3, mano: null, fenix: 0, piel: !palo && etapa >= 13, otra: 5,
       palo, ondas: [], cargas: CARGAS, pulso: 0, espera: 0, aguijon: 0,
       nombre: o.nombre, gato: o.gato ?? null, gatos: o.gatos || 0, gx: W / 2 + 43, lado: 1,
-      luna: v.luna || 0, sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
+      // En los palos difíciles la luna parte a medio llenar, para que la ayuda llegue a tiempo.
+      luna: Math.max(v.luna || 0, (palo && palo.lunaInicial) || 0), sobra: v.sobra || 0, llenas: v.llenas || 0, roja: !!v.roja, revivio: !!v.revivio,
       marea: 0, chispa: 0, enigma: 0, orbita: false, ronroneo: 0, destello: 0, latir: 0, cartel: 0,
       guia: o.guiar ? 0 : 3, visto: {} };
   }
@@ -154,7 +155,7 @@ const VIAJE = (() => {
   function toca(o) {
     const x = e.x, y = navY();
     const circulo = (cx, cy, r) => Math.hypot(cx - x, cy - y) < r + RADIO;
-    if (Math.abs(o.y - y) > 240) return false;
+    if (o.dormido || Math.abs(o.y - y) > 240) return false;
     if (o.tipo === 'costillas') {
       for (let i = 0; i < 3; i++) {
         const p = puntosCostilla(o, i);
@@ -266,10 +267,55 @@ const VIAJE = (() => {
     else if (e.gato === 4) {
       SONIDO.efecto('ronroneo');
       if (e.cp) { dormirCriaturas(3); susurrar('Aguijón', 'tres criaturas se duermen'); }
-      else { e.aguijon = 6; susurrar('Aguijón', 'tres ondas a la vez'); }
+      else if (e.palo) { e.aguijon = 6; susurrar('Aguijón', 'tres ondas a la vez'); }
+      else { e.dormir = 3; dormirObstaculos(); susurrar('Aguijón', 'lo que viene se duerme'); }
     } else if (e.gato === 5) { e.presagio = 9; SONIDO.efecto('enigma'); susurrar('Presagio', 'ves un poco más allá'); }
     else { e.orbita = true; SONIDO.efecto('orbita'); susurrar('Órbita', 'la soñadora te cuida'); }
     informar();
+  }
+
+  // Spina en el conducto: duerme los tres obstáculos que vienen, estén a la vista o por llegar.
+  function dormirObstaculos() {
+    if (e.mano) { soltarMano(); e.dormir--; }
+    e.obs.filter(o => o.tipo !== 'lumella' && !o.dormido && o.y < navY() + 20).sort((a, b) => b.y - a.y)
+      .slice(0, e.dormir).forEach(o => { o.dormido = true; e.dormir--; });
+  }
+
+  // Augurio en el conducto: por dónde pasar cuando cada obstáculo llegue a la nave.
+  const RAPIDEZ = { retonos: .8, beso: .75, resto: 1.15 };
+  function camino() {
+    const vel = 135 + Math.max(0, e.etapa) * 5, y = navY(), x0 = e.x, dist = e.dist;
+    const puntos = [[x0, y]];
+    let x = x0;
+    e.obs.filter(o => o.tipo !== 'lumella' && !o.dormido && o.y > -20 && o.y < y - 20).sort((a, b) => b.y - a.y).slice(0, 3).forEach(o => {
+      const antes = { y: o.y, t: o.t, ext: o.ext }, rapidez = RAPIDEZ[o.tipo] || 1;
+      // Las paredes solo importan en el momento de cruzar.
+      e.dist = dist + vel * Math.max(0, (y - antes.y) / (vel * rapidez));
+      const borde = pared(y) + RADIO, libres = [];
+      for (let px = 24; px <= W - 24; px += 6) if (px >= borde && px <= W - borde) libres.push(px);
+      // Se revisa todo el rato que dura el paso, no solo un instante.
+      for (let dy = -60; dy <= 160 && libres.length; dy += 12) {
+        const falta = (y + dy - antes.y) / (vel * rapidez);
+        if (falta < 0) continue;
+        o.y = y + dy; o.t = antes.t + falta; e.dist = dist + vel * falta;
+        if (o.tipo === 'beso') o.ext = Math.max(0, Math.min(W - 2 * pared(o.y) - 100, antes.ext + 250 * Math.max(0, o.y - Math.max(antes.y, H * .2)) / (vel * rapidez)));
+        for (let i = libres.length - 1; i >= 0; i--) {
+          e.x = libres[i];
+          if (toca(o)) libres.splice(i, 1);
+        }
+      }
+      o.y = antes.y; o.t = antes.t; o.ext = antes.ext; e.dist = dist; e.x = x0;
+      if (!libres.length) return;
+      // El sitio libre más cercano al anterior, sin rozar los bordes del hueco.
+      const margen = px => libres.includes(px - 12) && libres.includes(px + 12);
+      const buenos = libres.filter(margen);
+      x = (buenos.length ? buenos : libres).reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+      puntos.push([x, o.y]);
+    });
+    if (puntos.length < 2) return null;
+    g.setLineDash([3, 8]); linea(puntos); trazo('#c39bff', 2.5); g.setLineDash([]);
+    puntos.slice(1).forEach(([px, py]) => { ovalo(px, py, 13, 13, 'rgba(195,155,255,.3)'); ovalo(px, py, 4.5, 4.5, '#f6e7f2', '#c39bff', 2); });
+    return puntos[1][0]; // el primer paso
   }
 
   // Tres mensajes, solo en el primer viaje.
@@ -283,6 +329,8 @@ const VIAJE = (() => {
   const VUELO = 330;
   const METAS_COPPE = () => CARTAS.length * SALTOS_CARTA;
   const orbitaDe = p => p.r + 24;
+  // Desde el Fante las criaturas despiertan del todo: más rápidas y de más alcance.
+  const bravas = () => cartaActual() >= CARTA_PUNTO;
   const cartaActual = () => Math.max(0, e.etapa);
   const anillosQueFaltan = () => Math.max(0, METAS_COPPE() - e.cp.p);
 
@@ -355,20 +403,20 @@ const VIAJE = (() => {
   }
   // Las partes de cada criatura que tocan, como círculos.
   function puntosBicho(b) {
-    const t = e.cp.bt + b.fase;
-    if (b.tipo === 'arana') return [{ x: b.x + Math.sin(t * 1.5) * 95, y: b.y + Math.cos(t * 3) * 16, r: 17 }];
+    const t = e.cp.bt + b.fase, alcance = bravas() ? 1.25 : 1;
+    if (b.tipo === 'arana') return [{ x: b.x + Math.sin(t * 1.5) * 95 * alcance, y: b.y + Math.cos(t * 3) * 16, r: 17 }];
     const lista = [];
     if (b.tipo === 'boca') {
-      const x0 = b.lado < 0 ? -6 : 366, largo = 30 + Math.max(0, Math.sin(t * 1.7)) * 140;
+      const x0 = b.lado < 0 ? -6 : 366, largo = 30 + Math.max(0, Math.sin(t * 1.7)) * 140 * alcance;
       for (let k = 1; k <= 6; k++) lista.push({ x: x0 - b.lado * largo * k / 6, y: b.y + 36 - Math.sin(k / 6 * Math.PI) * 13, r: k === 6 ? 17 : 6 });
       return lista;
     }
     let x = b.lado < 0 ? -8 : 368, y = b.y - 46;
     const dir = b.lado < 0 ? .12 : Math.PI - .12;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (bravas() ? 15 : 12); i++) {
       const a = dir + Math.sin(t * 2 - i * .35) * .6;
       x += Math.cos(a) * 13; y += Math.sin(a) * 13;
-      lista.push({ x, y, r: 12 - i * .65, a });
+      lista.push({ x, y, r: 12 - i * (bravas() ? .52 : .65), a });
     }
     return lista;
   }
@@ -378,7 +426,7 @@ const VIAJE = (() => {
     if (cp.cam === null) cp.cam = camara(cp);
     ['inmune', 'fenix', 'destello', 'cartel', 'marea', 'enigma', 'ronroneo', 'presagio'].forEach(k => e[k] = Math.max(0, e[k] - dt));
     e.estertor = Math.max(0, e.estertor - BAJA * dt);
-    if (!e.enigma) cp.bt += dt * (1 + n * .045);
+    if (!e.enigma) cp.bt += dt * (1 + n * .045) * (bravas() ? 1.4 : 1);
 
     if (cp.vuela) {
       cp.tv += dt;
@@ -510,6 +558,7 @@ const VIAJE = (() => {
       e.falta -= vel * dt;
       if (e.falta <= 0) {
         const nuevoObs = crear(e.palo ? elegirFilo() : elegir());
+        if (e.dormir > 0) { nuevoObs.dormido = true; e.dormir--; }
         e.obs.push(nuevoObs);
         // En Spade, desde la quinta carta, un filo suelto viene detrás apuntando a la nave.
         if (e.palo && n >= 4 && nuevoObs.tipo !== 'abanico') { const u = crear('lama'); u.y = -150; u.base = e.x + azar(-30, 30); e.obs.push(u); }
@@ -553,8 +602,9 @@ const VIAJE = (() => {
       if (quieto) continue; // detenidos por la esfinge: no avanzan ni dañan
       o.t += dt;
       o.y += vel * dt * (o.tipo === 'retonos' ? .8 : o.tipo === 'beso' ? .75 : o.tipo === 'resto' ? 1.15 : 1);
-      if (o.tipo === 'retonos') o.hijos.forEach(h => h.x += limitar(e.x - h.x, -1, 1) * 24 * dt);
-      if (o.tipo === 'beso') {
+      // Mientras dura el Presagio los retoños bajan derecho: su camino ya se vio.
+      if (o.tipo === 'retonos' && !o.dormido && !e.presagio) o.hijos.forEach(h => h.x += limitar(e.x - h.x, -1, 1) * 24 * dt);
+      if (o.tipo === 'beso' && !o.dormido) {
         if (!o.aviso) { o.aviso = true; SONIDO.efecto('susurro'); }
         if (o.y > H * .2) o.ext = Math.min(W - 2 * pared(o.y) - 100, o.ext + 250 * dt);
       }
@@ -868,8 +918,10 @@ const VIAJE = (() => {
     if (e.cp) pintarCoppe(); else { fondo(); paredes(); }
     e.obs.forEach(o => {
       if (e.enigma > 0 && o.tipo !== 'lumella') g.globalAlpha = .45;
+      if (o.dormido) g.globalAlpha = .28;
       if (e.palo && o.tipo !== 'lumella') filo(o); else obstaculo(o);
       g.globalAlpha = 1;
+      if (o.dormido) { g.fillStyle = '#f6e7f2'; g.font = '18px "Share Tech Mono", monospace'; g.textAlign = 'center'; g.fillText('z', W / 2, o.y - 22); }
     });
     if (!e.palo && e.etapa === 18 && !e.marea) {
       const luz = g.createRadialGradient(e.x, navY(), 70, e.x, navY(), 300);
@@ -880,6 +932,7 @@ const VIAJE = (() => {
     if (e.marea > 0) anillos(e.marea, '#4fe0d0');
     if (e.ronroneo > 0) anillos(e.ronroneo, '#ff5fa8');
     if (e.palo && !e.cp) { ondas(); if (e.presagio > 0) presagios(); }
+    if (!e.palo && e.presagio > 0) camino();
     nave();
     orbita();
     companero();

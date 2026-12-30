@@ -278,23 +278,31 @@
     if (!activa()) return ritual('principal');
     if (reunidos() || datos.punto) zarpe(); else zarpar();
   }
-  // Un botón por cada gato que puede acompañar.
-  function compania(cuales, elegido, alElegir) {
-    $('zar-gatos').replaceChildren(...cuales.map(i => {
-      const b = boton('', 'compania', () => alElegir(i));
+  // Todas las que ya llegaron: las del bloque 1 y las rescatadas tras la puerta.
+  const conmigo = () => [...Array(reunidos()).keys(), ...[4, 5].slice(0, datos.rescatadas)];
+
+  // Una fila de caritas; abajo, solo el poder de la elegida.
+  // clave: la gata que más ayuda en este viaje. No se anuncia: solo brilla.
+  function compania(cuales, elegido, alElegir, donde, clave) {
+    if (!cuales.length) return $('zar-gatos').replaceChildren();
+    const fila = el('div', 'caritas');
+    fila.append(...cuales.map(i => {
+      const b = boton('', i === clave ? 'carita brilla' : 'carita', () => alElegir(i));
       b.setAttribute('aria-pressed', elegido === i);
-      const dibujo = el('span', 'mini'); dibujo.innerHTML = ARTE.gato(i);
-      const texto = el('span');
-      texto.append(el('b', '', ARTE.gatos[i].nombre), el('small', '', PODERES[i].nombre + ': ' + PODERES[i].texto));
-      b.append(dibujo, texto);
+      const dibujo = el('span'); dibujo.innerHTML = ARTE.carita(i);
+      b.append(dibujo, FICHAS_GATOS[i].apodo);
       return b;
     }));
+    const ficha = el('div', 'poder');
+    ficha.append(el('b', '', FICHAS_GATOS[elegido].apodo), el('span', '', ARTE.gatos[elegido].nombre),
+      el('em', '', PODERES[elegido].nombre + ': ' + poderEn(elegido, donde)));
+    $('zar-gatos').replaceChildren(fila, ficha);
   }
   function zarpe() {
-    const k = reunidos();
-    if (k && (datos.gato === null || datos.gato >= k)) datos.gato = k - 1;
+    const k = reunidos(), cuales = conmigo();
+    if (k && !cuales.includes(datos.gato)) datos.gato = k - 1;
     $('zar-titulo').textContent = k ? '¿Quién te acompaña?' : 'La nave recuerda.';
-    compania([...Array(k).keys()], datos.gato, i => { datos.gato = i; guardar(); zarpe(); });
+    compania(cuales, datos.gato, i => { datos.gato = i; guardar(); zarpe(); }, 'viaje');
     $('zar-ir').textContent = datos.punto ? 'zarpar desde ' + romano(datos.punto) : 'zarpar';
     $('zar-cero').textContent = 'empezar desde 0';
     $('zar-cero').hidden = !datos.punto;
@@ -342,10 +350,10 @@
   function zarpePalo(p) {
     palo = p;
     const [kp] = CAMPOS[p.id];
-    const cuales = [0, 1, 2, 3, 4, 5].slice(0, 4 + Math.min(2, datos.rescatadas));
+    const cuales = conmigo();
     if (!cuales.includes(datos.gataPalo)) datos.gataPalo = cuales.includes(datos.gato) ? datos.gato : 3;
     $('zar-titulo').textContent = p.nombre + ' · ¿quién ronronea contigo?';
-    compania(cuales, datos.gataPalo, i => { datos.gataPalo = i; guardar(); zarpePalo(p); });
+    compania(cuales, datos.gataPalo, i => { datos.gataPalo = i; guardar(); zarpePalo(p); }, p.id, p.clave);
     $('zar-ir').textContent = datos[kp] ? 'entrar desde el Fante' : 'entrar a ' + p.nombre;
     $('zar-cero').textContent = 'empezar desde el As';
     $('zar-cero').hidden = !datos[kp];
@@ -360,6 +368,7 @@
     if (!datos[kp]) datos[kv] = null;
     mostrar('juego');
     PALOS.forEach(p => $('juego').classList.toggle(p.id, p === palo));
+    aBordo = datos.gataPalo;
     $('btn-onda').hidden = palo.id !== 'spade'; // el ronroneo que se dispara es de Spade
     $('btn-onda').dataset.cargas = 2;
     $('susurro').style.opacity = 0;
@@ -427,7 +436,9 @@
     apagar = setTimeout(() => s.style.opacity = 0, 2600);
   }
 
-  // La luna pasa de nueva a llena.
+  let aBordo = null; // la gata que va en este viaje
+
+  // La luna pasa de nueva a llena; llena, asoma tu gata con el nombre de su poder.
   function pintarLuna(fase, despierta) {
     const r = 15, p = Math.min(1, fase / 8);
     const b = $('btn-luna');
@@ -435,6 +446,9 @@
       `<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${r * Math.abs(1 - 2 * p)} ${r} 0 0 ${p < .5 ? 0 : 1} 0 ${-r}Z" fill="currentColor"/></svg>`;
     b.classList.toggle('dormida', !despierta);
     b.classList.toggle('llena', p >= 1);
+    const lista = despierta && p >= 1 && aBordo !== null;
+    b.classList.toggle('lista', lista);
+    if (lista) b.innerHTML = ARTE.carita(aBordo) + '<small>' + PODERES[aBordo].nombre + '</small>';
     b.setAttribute('aria-label', !despierta ? 'Luna dormida' : p >= 1 ? 'Luna llena: tocar' : 'Luna ' + fase + ' de 8');
   }
 
@@ -460,6 +474,7 @@
     if (!datos.viaje) datos.viajes++;
     mostrar('juego');
     PALOS.forEach(p => $('juego').classList.remove(p.id));
+    aBordo = reunidos() ? datos.gato : null;
     $('btn-onda').hidden = true;
     $('susurro').style.opacity = 0;
     VIAJE.empezar({
