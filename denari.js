@@ -75,7 +75,16 @@ const DENARI = (() => {
       poner(b + 2, 'ras', dir(a, z));
       if (azar() < .5) poner(b + 1, 'ras', dir(a));
     }
-    return notas.sort((a, b) => a.beat - b.beat);
+    // El enjambre sin amontonarse: fuera las de medio golpe y, dos veces por vuelta, una en vez de la pareja.
+    // Se quitan al final para que las demás lleguen por donde siempre.
+    const pareja = new Set();
+    return notas.filter(n => {
+      if (n.beat < 140 || n.beat >= 180) return true;
+      if (n.beat % 1) return false;
+      const c = (n.beat - 140) % 16;
+      if (n.tipo !== 'ras' || (c !== 7 && c !== 15)) return true;
+      return !pareja.has(n.beat) && !!pareja.add(n.beat);
+    }).sort((a, b) => a.beat - b.beat);
   }
 
   // Las cartas: seis hasta el punto de retorno, seis hasta la madre y dos con ella.
@@ -170,7 +179,7 @@ const DENARI = (() => {
     if (respiri !== e.visto.respiri) { e.visto.respiri = respiri; e.cbs.alRespiro && e.cbs.alRespiro(respiri); }
     const carta = cartaDe(Math.max(e.desde, b)); // la cuenta de entrada no retrocede de carta
     if (carta !== e.visto.carta) { e.visto.carta = carta; e.cbs.alEtapa && e.cbs.alEtapa(carta); }
-    const oleada = oleadaDe(b);
+    const oleada = oleadaDe(Math.max(e.desde, b)); // al renacer no repite el aviso de antes
     if (oleada !== e.visto.oleada) {
       e.visto.oleada = oleada;
       if (OLEADAS[oleada].dice) susurrar(...OLEADAS[oleada].dice);
@@ -345,6 +354,11 @@ const DENARI = (() => {
       e.mitad = true; SONIDO.efecto('punto');
       susurrar('Guarda il brillo', 'desde aquí renacerás');
       e.cbs.punto && e.cbs.punto(e.palo.punto);
+    }
+    if (!e.tarde && golpeEn(t) >= golpeDeCarta(e.palo.punto2)) {
+      e.tarde = true; SONIDO.efecto('punto');
+      susurrar('Guarda il brillo', 'desde aquí renacerás');
+      e.cbs.punto && e.cbs.punto(e.palo.punto2);
     }
     e.ondas = e.ondas.filter(o => t - o.t < .4);
     e.frases = e.frases.filter(f => t - f.t < f.dura);
@@ -522,13 +536,14 @@ const DENARI = (() => {
     const avance = b < LLEGA_MADRE ? .8 * b / LLEGA_MADRE : .8 + .2 * M.golpes / MADRE;
     g.fillStyle = '#1d3a2c'; g.fillRect(12, 41, 260, 3);
     g.fillStyle = '#d9b84e'; g.fillRect(12, 41, 260 * avance, 3);
-    ovalo(12 + 260 * .8 * golpeDeCarta(e.palo.punto) / LLEGA_MADRE, 42.5, 5, 5, e.mitad ? '#ffd166' : '#08160f', '#8ff0c0', 1.5);
+    for (const [carta, pasada] of [[e.palo.punto, e.mitad], [e.palo.punto2, e.tarde]])
+      ovalo(12 + 260 * .8 * golpeDeCarta(carta) / LLEGA_MADRE, 42.5, 5, 5, pasada ? '#ffd166' : '#08160f', '#8ff0c0', 1.5);
     texto('racha ' + e.combo, 12, 62, '#ffd166', 13, 'left');
     e.frases.forEach(f => {
       g.globalAlpha = Math.max(0, Math.min(1, (f.dura - (t - f.t)) * 3));
       texto(f.texto, X, f.y, f.color, f.dura > 1 ? 16 : 13); g.globalAlpha = 1;
     });
-    const empieza = tiempo(e.desde ? e.desde + 1 : 5);
+    const empieza = tiempo(e.desde ? e.desde + (e.desde > MITAD ? -1 : 1) : 5);
     if (t < empieza) {
       const faltan = Math.ceil((empieza - t) / P);
       texto(faltan > 3 ? 'escucha' : String(faltan), X, H * .24, '#ffd166', 34);
@@ -596,17 +611,19 @@ const DENARI = (() => {
     empezar(o) {
       parar();
       e = null;
-      const v = o.viaje || {}, etapa = o.etapa || 0, desde = etapa ? Math.round(golpeDeCarta(etapa)) : 0, entrada = desde ? desde - 2 : 0;
+      const v = o.viaje || {}, etapa = o.etapa || 0, desde = etapa ? Math.round(golpeDeCarta(etapa)) : 0;
+      // En el enjambre se entra con más aire, para que la primera nave se vea venir.
+      const entrada = desde ? desde - (desde > MITAD ? 6 : 2) : 0;
       e = {
         cbs: o, palo: o.palo, gato: o.gato ?? null, desde, t: tiempo(entrada) - .2, cero: null,
         // primero se completan todas: un huevo necesita saber dónde iba su sembradora
         notas: partitura().map(n => Object.assign(n, { t: tiempo(n.beat), viaje: OLEADAS[oleadaDe(n.beat)].viaje, escudo: ESCUDOS[n.tipo], hecha: false, dormida: null, rebote: null }))
           .filter(n => n.beat >= desde),
         madre: { golpes: 0, k: 0, t: tiempo(LLEGA_MADRE), rebote: null, dormida: null, fantasma: -1 },
-        carga: 0, giroHasta: -9, barrido: 0, sentido: 1, dedos: new Map(), perdonado: false,
+        carga: v.carga || 0, giroHasta: -9, barrido: 0, sentido: 1, dedos: new Map(), perdonado: false,
         vidas: VIDAS, combo: 0, mejor: 0, aciertos: 0, inmune: -9, ruido: 0, destello: -9, giro: -Math.PI / 2, ondas: [], frases: [],
         luna: v.luna || 0, revivio: !!v.revivio, avisada: false, orbita: false, poderHasta: -9, marea: -9, presagio: -9, bajo: -9,
-        mitad: desde >= golpeDeCarta(o.palo.punto), visto: { respiri: null, carta: null, oleada: null }
+        mitad: desde >= golpeDeCarta(o.palo.punto), tarde: desde >= golpeDeCarta(o.palo.punto2), visto: { respiri: null, carta: null, oleada: null }
       };
       medir();
       SONIDO.modo('denari');
@@ -622,7 +639,7 @@ const DENARI = (() => {
     color() {},
     terminar() { if (!e) return; parar(); e = null; g.clearRect(0, 0, W, H); },
     etapa: () => e ? cartaDe(golpeEn(Math.max(0, e.t))) : 0,
-    estado: () => e && { luna: e.luna, revivio: e.revivio },
+    estado: () => e && { luna: e.luna, revivio: e.revivio, carga: e.carga },
     radar: () => {
       if (!e) return null;
       const falta = Math.max(0, tiempo(LLEGA_MADRE + 28) - Math.max(0, e.t));

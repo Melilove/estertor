@@ -445,6 +445,8 @@
   // Dónde se guarda el fuego en cada palo: casi siempre en el Fante.
   const puntoDe = p => p.punto || CARTA_PUNTO;
   const nombrePunto = p => CARTAS[puntoDe(p)];
+  // El siguiente fuego por delante; Denari tiene dos.
+  const puntoQueViene = (p, etapa) => [puntoDe(p), p.punto2].find(x => x && x > etapa) || 0;
   let palo = PALOS[0];
   // Van en orden: cada gata que traes abre la puerta siguiente.
   const abierto = (p, i) => !!CAMPOS[p.id] && datos.rescatadas >= i;
@@ -472,7 +474,7 @@
     $('zar-titulo').textContent = p.nombre + ' · ¿quién ronronea contigo?';
     compania(cuales, datos.gataPalo, i => { datos.gataPalo = i; guardar(); zarpePalo(p); }, p.id, p.clave);
     if (p.reglas) $('zar-gatos').append(el('p', 'nota', p.reglas));
-    $('zar-ir').textContent = datos[kp] ? 'entrar desde el ' + nombrePunto(p) : 'entrar a ' + p.nombre;
+    $('zar-ir').textContent = datos[kp] ? 'entrar desde el ' + CARTAS[datos[kp]] : 'entrar a ' + p.nombre;
     $('zar-cero').textContent = 'empezar desde el As';
     $('zar-cero').hidden = !datos[kp];
     $('zar-ir').onclick = () => { SONIDO.iniciar(); zarparPalo(); };
@@ -521,7 +523,7 @@
     $('per-fenix').innerHTML = ARTE.fenix(activa().hueso);
     $('per-etapa').textContent = 'caíste en ' + carta(n, palo);
     $('per-punto').textContent = datos[kp] ? 'último punto: ' + carta(datos[kp], palo) : 'el punto de retorno está en el ' + carta(puntoDe(palo), palo);
-    $('renacer').textContent = datos[kp] ? 'renacer en el ' + nombrePunto(palo) : 'volver a empezar';
+    $('renacer').textContent = datos[kp] ? 'renacer en el ' + CARTAS[datos[kp]] : 'volver a empezar';
     $('desde-cero').hidden = !datos[kp];
     $('renacer').onclick = () => { SONIDO.iniciar(); if (!datos[kp]) return zarparPalo(); SONIDO.efecto('fenix'); renacer(zarparPalo); };
     $('desde-cero').onclick = () => { datos[kp] = 0; SONIDO.iniciar(); zarparPalo(); };
@@ -732,10 +734,10 @@
     const barrido = 'style="transform-origin:80px 80px"';
     s += `<path class="barrido" ${barrido} d="M80 80L132 28" stroke="var(--c2)" stroke-width="1.5"/>`;
     s += `<circle cx="80" cy="14" r="6" fill="#ff5fa8"/><text x="90" y="17" fill="#ff5fa8">${r.palo ? r.palo.gata : 'casa'}</text>`;
-    const p = r.palo ? (r.etapa < puntoDe(r.palo) ? puntoDe(r.palo) : 0) : PUNTOS.find(x => x > r.etapa);
+    const p = r.palo ? puntoQueViene(r.palo, r.etapa) : PUNTOS.find(x => x > r.etapa);
     if (p) {
       const y = 80 - 66 * (p - r.etapa) / ((r.palo ? CARTAS.length : 21) - r.etapa);
-      s += `<path d="M80 ${y - 6}l5 6-5 6-5-6z" fill="#ffd166"/><text x="90" y="${y + 4}" fill="#ffd166">${r.palo ? nombrePunto(r.palo) : romano(p)}</text>`;
+      s += `<path d="M80 ${y - 6}l5 6-5 6-5-6z" fill="#ffd166"/><text x="90" y="${y + 4}" fill="#ffd166">${r.palo ? CARTAS[p] : romano(p)}</text>`;
     }
     datos.aliadas.slice(0, 6).forEach((a, i) => {
       const [x, y] = [[34, 52], [128, 92], [30, 104], [122, 50], [52, 34], [108, 122]][i];
@@ -751,7 +753,7 @@
     if (!detener()) return;
     const r = motor.radar(), n = activa(), k = reunidos();
     const sigue = PUNTOS.find(x => x > r.etapa);
-    const proximo = r.palo ? (r.etapa < puntoDe(r.palo) ? carta(puntoDe(r.palo), r.palo) : r.palo.gata) : sigue ? arcano(sigue) : 'Bellisimalandia';
+    const proximo = r.palo ? (puntoQueViene(r.palo, r.etapa) ? carta(puntoQueViene(r.palo, r.etapa), r.palo) : r.palo.gata) : sigue ? arcano(sigue) : 'Bellisimalandia';
     const gata = r.palo ? datos.gataPalo : datos.gato;
     $('rad-titulo').textContent = 'radar de ' + n.nombre;
     $('rad-dibujo').innerHTML = dibujoRadar(r);
