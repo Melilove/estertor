@@ -5,7 +5,7 @@ const DENARI = (() => {
   // La nave vale desde un poco antes del aro hasta que casi te alcanza.
   const ANTES = .24, DESPUES = .27, TOL = 36 * Math.PI / 180, VIDAS = 4, LUNA = 12, MADRE = 8, R = 84;
   // Il giro: con el anillo lleno, el dedo gira la nave y el radar duerme lo que barre.
-  const CARGA = 8, DURA_GIRO = 4, ANCHO = 16 * Math.PI / 180, ARRASTRE = 55 * Math.PI / 180;
+  const CARGA = 8, DURA_GIRO = 4, ANCHO = 16 * Math.PI / 180, ARRASTRE = 28;
   const P = 60 / 124;
   const tiempo = b => b * P;
   const golpeEn = t => t / P;
@@ -554,32 +554,34 @@ const DENARI = (() => {
   function punta(ev) {
     const r = lienzo.getBoundingClientRect();
     const x = (ev.clientX - r.left) / r.width * W - W / 2, y = (ev.clientY - r.top) / r.height * H - cy();
-    return { a: Math.atan2(y, x), lejos: Math.hypot(x, y) };
+    return { x, y, a: Math.atan2(y, x), lejos: Math.hypot(x, y) };
   }
   lienzo.addEventListener('pointerdown', ev => {
     if (!e || !corriendo) return;
     ev.preventDefault();
     const p = punta(ev);
-    if (p.lejos <= 18) return;
     try { lienzo.setPointerCapture(ev.pointerId); } catch {}
-    e.dedo = { id: ev.pointerId, a: p.a, neto: 0, ruido: e.ruido };
+    e.dedos.set(ev.pointerId, { ...p, ruido: e.ruido }); // cada dedo se sigue por separado
+    if (p.lejos <= 18) return; // sobre tu nave no es un toque, pero desde ahí se puede arrastrar
     if (ahoraMismo() < e.giroHasta) barrer(p.a, 0); // durante el giro, tocar apunta el radar
     else tocar(p.a);
   });
   lienzo.addEventListener('pointermove', ev => {
-    const q = e && e.dedo;
-    if (!q || !corriendo || q.id !== ev.pointerId) return;
+    const q = e && e.dedos.get(ev.pointerId);
+    if (!q || !corriendo) return;
     const p = punta(ev);
-    if (p.lejos < 34) return; // cerca del centro el ángulo salta solo
-    const d = vuelta(p.a - q.a);
-    if (ahoraMismo() < e.giroHasta) barrer(q.a, d);
-    else if (e.carga >= CARGA && e.madre.dormida === null) {
-      q.neto += d;
-      if (Math.abs(q.neto) >= ARRASTRE) { e.ruido = q.ruido; girar(p.a - q.neto, q.neto); }
+    if (ahoraMismo() < e.giroHasta) {
+      if (p.lejos < 14) return; // en el centro mismo el ángulo salta solo
+      barrer(q.a, vuelta(p.a - q.a));
+      q.a = p.a;
+    } else if (e.carga >= CARGA && e.madre.dormida === null && Math.hypot(p.x - q.x, p.y - q.y) >= ARRASTRE) {
+      // basta arrastrar: el giro parte donde parta el dedo
+      const desde = q.lejos > 18 ? q.a : p.a;
+      e.ruido = q.ruido; q.a = p.a;
+      girar(desde, vuelta(p.a - desde));
     }
-    q.a = p.a;
   });
-  const soltar = ev => { if (e && e.dedo && e.dedo.id === ev.pointerId) e.dedo = null; };
+  const soltar = ev => { if (e) e.dedos.delete(ev.pointerId); };
   lienzo.addEventListener('pointerup', soltar);
   lienzo.addEventListener('pointercancel', soltar);
   lienzo.addEventListener('contextmenu', ev => ev.preventDefault());
@@ -601,7 +603,7 @@ const DENARI = (() => {
         notas: partitura().map(n => Object.assign(n, { t: tiempo(n.beat), viaje: OLEADAS[oleadaDe(n.beat)].viaje, escudo: ESCUDOS[n.tipo], hecha: false, dormida: null, rebote: null }))
           .filter(n => n.beat >= desde),
         madre: { golpes: 0, k: 0, t: tiempo(LLEGA_MADRE), rebote: null, dormida: null, fantasma: -1 },
-        carga: 0, giroHasta: -9, barrido: 0, sentido: 1, dedo: null, perdonado: false,
+        carga: 0, giroHasta: -9, barrido: 0, sentido: 1, dedos: new Map(), perdonado: false,
         vidas: VIDAS, combo: 0, mejor: 0, aciertos: 0, inmune: -9, ruido: 0, destello: -9, giro: -Math.PI / 2, ondas: [], frases: [],
         luna: v.luna || 0, revivio: !!v.revivio, avisada: false, orbita: false, poderHasta: -9, marea: -9, presagio: -9, bajo: -9,
         mitad: desde >= golpeDeCarta(o.palo.punto), visto: { respiri: null, carta: null, oleada: null }
