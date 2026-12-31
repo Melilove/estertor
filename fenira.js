@@ -218,10 +218,10 @@ function frente(n, guino) {
   return peloAtras() + cola(...colaDe(n)) + brazo(i) + brazo(d) + F(CUELLO, PIEL) + P('M111 122Q120 130 129 122', SOMBRA, 1, 'opacity=".5"') +
     cuerpoDe(n, false) + antebrazo(i) + antebrazo(d) + tatuajes(i, d) + colgante(n === 1 ? 186 : 192) + cabeza(guino) + p.manos(i, d);
 }
-function atras(n) {
+function atras(n, sinCabeza) {
   const [i, d] = POSES.reposo.brazos;
   return brazo(i) + brazo(d) + F(CUELLO, PIEL) + cuerpoDe(n, true) + antebrazo(i) + antebrazo(d) + enBrazo('lumellas', i.C, i.W, .45, .7) + enBrazo('brote', d.C, d.W, .5, .8) +
-    mano(i, 'garra', 1.15) + mano(d, 'garra', 1.15) + cola(...colaDe(n)) + P('M109 134Q120 140 131 134', ORO, 1.2) + nuca();
+    mano(i, 'garra', 1.15) + mano(d, 'garra', 1.15) + cola(...colaDe(n)) + P('M109 134Q120 140 131 134', ORO, 1.2) + (sinCabeza ? '' : nuca());
 }
 
 // ---------- Cómo se la ve en cada pantalla ----------
@@ -241,33 +241,36 @@ const renacer = (n, letrero) => cuadro('0 0 360 740', '<radialGradient id="fn-ar
   E(180, 380, 210, 300, 'url(#fn-ardor)') + '<g opacity=".45">' + fuegoPie(180, 610, 6.4, 11) + '</g>' + parada(180, 610, 1, frente(n)) + fuegoPie(92, 640, 4, 3.4) + fuegoPie(268, 640, 4, 3.4) + fuegoPie(180, 652, 5, 2) +
   brillos([[60, 180, 6, ORO], [306, 220, 5, AMBAR], [40, 420, 4, CORAL], [320, 470, 6, ORO], [86, 110, 4], [280, 120, 5, ORO]]) +
   (letrero ? texto(180, 70, 'Tornami, Fenira', 24, ORO) + texto(180, 700, 'la nave arde y renace', 16) : ''), 'Fenira aparece entre las llamas');
-// El cierre: de espaldas en la puerta roja. La espalda va tres veces, recortada, para que dé pasos.
-const RECORTES = [['fn-c-izq', 'M84 256H120V460H60V300H84Z'], ['fn-c-der', 'M120 256H156V300H180V460H120Z'], ['fn-c-alto', 'M-40 -40H280V300H156V264H84V300H-40Z']];
-const umbral = n => {
-  const de = atras(n), pieza = (clase, clip) => `<g class="${clase}"><g clip-path="url(#${clip})">${de}</g></g>`;
-  return cuadro('0 70 360 660', RECORTES.map(([id, d]) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`).join('') +
-  '<linearGradient id="fn-luz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2170"/><stop offset=".55" stop-color="#f0b9d6"/><stop offset="1" stop-color="#fff1c9"/></linearGradient>' +
+// El cierre: de espaldas en la puerta roja.
+// La cabeza girada por sobre el hombro: solo la de frente, a su tamaño y un poco ladeada. Sin la nuca debajo.
+const deLado = guino => T(peloAtras() + cabeza(guino), 'rotate(7 120 128) translate(3 1)');
+// modo 'cabeza': solo gira la cabeza. modo 'cuerpo': se da vuelta entera.
+const umbral = (n, modo) => {
+  const sola = modo === 'cabeza';
+  const capa = (clase, s, ver = 'visible') => `<g class="${clase}" visibility="${ver}">${s}</g>`;
+  return cuadro('0 70 360 660', '<linearGradient id="fn-luz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2170"/><stop offset=".55" stop-color="#f0b9d6"/><stop offset="1" stop-color="#fff1c9"/></linearGradient>' +
   Array.from({ length: 24 }, (_, i) => E((i * 89) % 352 + 4, (i * 131) % 600 + 80, i % 5 ? .9 : 1.7, i % 5 ? .9 : 1.7, i % 2 ? CELESTE : CREMA, 'none', 1, `class="titila" style="animation-delay:-${i % 6 * .4}s"`)).join('') +
   F('M62 610V240Q62 100 180 100Q298 100 298 240V610Z', '#8c1f2e', ORO, 2) + F('M80 610V242Q80 120 180 120Q280 120 280 242V610Z', 'url(#fn-luz)', ORO, 1.5) +
   F('M80 610V242Q80 196 98 166L112 188V642L80 610Z', ROJO, ORO, 1.5) + E(104, 420, 4, 4, ORO) + F('M80 610H280L332 660H28Z', '#fff1c9', 'none', 1, 'opacity=".22"') +
   M(150, 190, 2.1, burbujaPlanta(0, 0, 1)) + E(150, 190, 22, 22, 'url(#fn-burbuja)', CELESTE, 1) + M(240, 230, 1.4, burbujaPlanta(0, 0, 1)) + E(240, 230, 16, 16, 'url(#fn-burbuja)', CELESTE, 1) +
   '<g class="cie-sombra">' + suelo(184, 606) + '</g>' +
   `<g class="cie-ella" transform="translate(${184 - 120 * .96} ${606 - 437 * .96}) scale(.96)">` +
-  '<g class="cie-atras">' + pieza('cie-izq', 'fn-c-izq') + pieza('cie-der', 'fn-c-der') + pieza('cie-torso', 'fn-c-alto') + '</g>' +
-  `<g class="cie-frente" visibility="hidden">${frente(n)}</g><g class="cie-guino" visibility="hidden">${frente(n, true)}</g></g>` +
+  (sola ? atras(n, true) : '') +
+  capa('cie-espalda', sola ? nuca() : atras(n)) + capa('cie-mira', sola ? deLado(false) : frente(n), 'hidden') +
+  capa('cie-guino', sola ? deLado(true) : frente(n, true), 'hidden') + '</g>' +
   brillos([[108, 260, 5], [262, 170, 4, ORO], [254, 420, 5], [120, 520, 4, ORO]]) +
   '<g class="cie-letrero">' + texto(180, 690, 'Sono tornate. Anche tu.', 19, ORO) + texto(180, 714, 'ellas volvieron. Tú también.', 14) + '</g>', 'Fenira en la puerta roja');
 };
-// Camina, se da vuelta, te guiña un ojo y sigue hasta perderse en la luz.
+// Se desliza, te mira, guiña un ojo y sigue hasta perderse en la luz.
 // Devuelve una función que dibuja el segundo s y responde true cuando ya terminó.
-function caminata(donde, n) {
-  donde.innerHTML = umbral(n);
+function caminata(donde, n, modo = 'cabeza') {
+  donde.innerHTML = umbral(n, modo);
   const q = c => donde.querySelector(c);
-  const svg = q('svg'), ella = q('.cie-ella'), sombra = q('.cie-sombra'), de = q('.cie-atras'), izq = q('.cie-izq'), der = q('.cie-der'), torso = q('.cie-torso'),
-    cara = q('.cie-frente'), guino = q('.cie-guino'), letrero = q('.cie-letrero');
+  const svg = q('svg'), ella = q('.cie-ella'), sombra = q('.cie-sombra'), espaldaG = q('.cie-espalda'), mira = q('.cie-mira'), guino = q('.cie-guino'), letrero = q('.cie-letrero');
   const entre = v => Math.max(0, Math.min(1, v)), suave = v => { const u = entre(v); return u * u * (3 - 2 * u); };
   const ver = (g, si) => g.setAttribute('visibility', si ? 'visible' : 'hidden');
-  const ancho = (g, a) => g.setAttribute('transform', `translate(120 0) scale(${Math.max(.05, a)} 1) translate(-120 0)`);
+  const eje = modo === 'cabeza' ? 123 : 120;
+  const ancho = (g, a) => g.setAttribute('transform', `translate(${eje} 0) scale(${Math.max(.15, Math.min(1, a))} 1) translate(${-eje} 0)`);
   return s => {
     const antes = suave((s - .7) / 1.4), despues = suave((s - 5.3) / 3.3);
     const k = .96 - .12 * antes - .52 * despues, x = 184 - 2 * antes - 2 * despues, piso = 606 - 30 * antes - 124 * despues;
@@ -277,20 +280,12 @@ function caminata(donde, n) {
     ella.style.opacity = sombra.style.opacity = 1 - se_va;
     ella.style.filter = se_va && se_va < 1 ? `brightness(${1 + se_va * 2.5})` : '';
 
-    const andando = (s > .7 && s < 2.1) || (s > 5.3 && s < 8.6);
-    const fase = (s - (s < 4 ? .7 : 5.3)) * Math.PI * 1.8;
-    const paso = (g, lado) => g.setAttribute('transform', `translate(0 ${andando ? -18 * Math.max(0, Math.sin(fase + lado)) : 0})`);
-    paso(izq, 0); paso(der, Math.PI);
-    const vaiven = andando ? Math.sin(fase) : 0;
-    torso.setAttribute('transform', `translate(${vaiven * 3} ${andando ? -Math.abs(Math.cos(fase)) * 4 : 0}) rotate(${vaiven * 1.6} 120 260)`);
-
-    // La media vuelta se hace angostando un lado y abriendo el otro.
+    // El giro se hace angostando lo de espaldas y abriendo lo de frente.
     const deFrente = s >= 2.3 && s < 5.1, cierraOjo = deFrente && s >= 3.5 && s < 4.25;
-    ver(de, !deFrente); ver(cara, deFrente && !cierraOjo); ver(guino, cierraOjo);
-    ancho(de, s < 3 ? (2.3 - s) / .2 : s < 6 ? (s - 5.1) / .2 : 1);
-    if (s < 2.1 || s >= 5.3) ancho(de, 1);
+    ver(espaldaG, !deFrente); ver(mira, deFrente && !cierraOjo); ver(guino, cierraOjo);
+    ancho(espaldaG, s < 3 ? (2.3 - s) / .2 : (s - 5.1) / .2);
     const abre = s < 4 ? (s - 2.3) / .2 : (5.1 - s) / .2;
-    ancho(cara, Math.min(1, abre)); ancho(guino, Math.min(1, abre));
+    ancho(mira, abre); ancho(guino, abre);
     // Mientras te mira, la vista se acerca.
     const cerca = suave((s - 2.5) / .5) - suave((s - 4.5) / .4);
     svg.setAttribute('viewBox', [92 * cerca, 70 + 84 * cerca, 360 - 180 * cerca, 660 - 330 * cerca].join(' '));
