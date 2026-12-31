@@ -273,7 +273,7 @@ const DENARI = (() => {
     crecerLuna();
   }
 
-  function tocar(a) {
+  function tocar(a, sinCastigo) {
     if (!e || !corriendo || e.madre.dormida !== null) return;
     const t = e.t = ahoraMismo(), m = margen(t);
     e.giro = a; e.ondas.push({ a, t });
@@ -287,6 +287,7 @@ const DENARI = (() => {
     for (const n of e.notas) if (!n.calma && visible(n, t)) mirar(n, angulo(n), n.t);
     if (madreViva(t) && e.madre.fantasma !== e.madre.k) mirar(e.madre, RUTA[e.madre.k % 8] * Math.PI / 4, e.madre.t);
     if (!mejor) {
+      if (sinCastigo) return;
       // Si ya la calmó tu gata, apuntarle no cuesta nada.
       if (e.notas.some(n => (n.regalo || n.calma) && Math.abs(t - n.t) <= .35 && separa(a, angulo(n)) <= TOL)) return;
       if (temprano) decir('aún no', cy() + 50, '#4f7a62', .5);
@@ -578,8 +579,10 @@ const DENARI = (() => {
     try { lienzo.setPointerCapture(ev.pointerId); } catch {}
     e.dedos.set(ev.pointerId, { ...p, ruido: e.ruido }); // cada dedo se sigue por separado
     if (p.lejos <= 18) return; // sobre tu nave no es un toque, pero desde ahí se puede arrastrar
-    if (ahoraMismo() < e.giroHasta) barrer(p.a, 0); // durante el giro, tocar apunta el radar
-    else tocar(p.a);
+    if (ahoraMismo() < e.giroHasta) { // durante el giro, tocar apunta el radar
+      barrer(p.a, 0);
+      if (madreViva(e.t)) tocar(p.a, true); // a la madre el radar no le hace nada: hay que tocarla
+    } else tocar(p.a);
   });
   lienzo.addEventListener('pointermove', ev => {
     const q = e && e.dedos.get(ev.pointerId);
