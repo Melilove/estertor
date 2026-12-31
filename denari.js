@@ -307,7 +307,7 @@ const DENARI = (() => {
   }
 
   const vuelta = a => Math.atan2(Math.sin(a), Math.cos(a));
-  // El radar va desde el ángulo a0 y recorre d. A la madre no le hace nada.
+  // El radar va desde el ángulo a0 y recorre d. De la madre se encarga ondaMadre.
   function barrer(a0, d) {
     const t = e.t = ahoraMismo();
     e.giro = a0 + d; e.barrido += Math.abs(d);
@@ -327,6 +327,16 @@ const DENARI = (() => {
     e.carga = 0; e.giroHasta = ahoraMismo() + DURA_GIRO; e.barrido = 0;
     SONIDO.efecto('marea'); navigator.vibrate && navigator.vibrate(40);
     barrer(a0, d);
+    e.ondaPendiente = true; ondaMadre();
+  }
+  // Cada giro le quita un toque a la madre. Si todavía no asoma, la onda la espera mientras dure.
+  function ondaMadre() {
+    const m = e.madre, t = e.t;
+    if (!e.ondaPendiente || t >= e.giroHasta || !madreViva(t)) return;
+    if (m.rebote === null ? m.t - t > 2 : t - m.rebote < .6) return;
+    e.ondaPendiente = false; e.alcanzada = { t, pos: lugarMadre(t) };
+    decir('la onda la alcanzó', cy() + R + 92, '#8ff0c0', 1.4);
+    golpeMadre(); acierto();
   }
 
   function avanzar(dt) {
@@ -345,6 +355,7 @@ const DENARI = (() => {
       }
     }
     if (!corriendo) return;
+    ondaMadre();
     if (madreViva(t) && t - e.madre.t > m.despues) {
       const atraviesa = e.madre.fantasma === e.madre.k;
       otraVuelta();
@@ -494,6 +505,13 @@ const DENARI = (() => {
       g.globalAlpha = M.fantasma === M.k ? .35 : 1; madre(lugarMadre(t), false); g.globalAlpha = 1;
     }
 
+    const al = e.alcanzada; // dos anillos de radar donde la encontró la onda
+    if (al && t - al.t < .8) for (const atraso of [0, .2]) {
+      const k = (t - al.t - atraso) / .6;
+      if (k < 0 || k > 1) continue;
+      g.globalAlpha = 1 - k; ovalo(al.pos.x, al.pos.y, 20 + k * 70, 20 + k * 70, null, '#8ff0c0', 6 - k * 4); g.globalAlpha = 1;
+    }
+
     if (t - e.bajo < .9) { const k = Math.max(0, (t - e.bajo) / .9); g.globalAlpha = 1 - k; ovalo(X, Y, 30 + k * 330, 30 + k * 330, null, '#8ff0c0', 8 - k * 6); g.globalAlpha = 1; }
 
     // Tu gata y el ovillo en el aire, con su hebra.
@@ -581,7 +599,7 @@ const DENARI = (() => {
     if (p.lejos <= 18) return; // sobre tu nave no es un toque, pero desde ahí se puede arrastrar
     if (ahoraMismo() < e.giroHasta) { // durante el giro, tocar apunta el radar
       barrer(p.a, 0);
-      if (madreViva(e.t)) tocar(p.a, true); // a la madre el radar no le hace nada: hay que tocarla
+      if (madreViva(e.t)) tocar(p.a, true); // tus toques a la madre siguen contando
     } else tocar(p.a);
   });
   lienzo.addEventListener('pointermove', ev => {
@@ -623,7 +641,7 @@ const DENARI = (() => {
         notas: partitura().map(n => Object.assign(n, { t: tiempo(n.beat), viaje: OLEADAS[oleadaDe(n.beat)].viaje, escudo: ESCUDOS[n.tipo], hecha: false, dormida: null, rebote: null }))
           .filter(n => n.beat >= desde),
         madre: { golpes: 0, k: 0, t: tiempo(LLEGA_MADRE), rebote: null, dormida: null, fantasma: -1 },
-        carga: v.carga || 0, giroHasta: -9, barrido: 0, sentido: 1, dedos: new Map(), perdonado: false,
+        carga: v.carga || 0, giroHasta: -9, ondaPendiente: false, alcanzada: null, barrido: 0, sentido: 1, dedos: new Map(), perdonado: false,
         vidas: VIDAS, combo: 0, mejor: 0, aciertos: 0, inmune: -9, ruido: 0, destello: -9, giro: -Math.PI / 2, ondas: [], frases: [],
         luna: v.luna || 0, revivio: !!v.revivio, avisada: false, orbita: false, poderHasta: -9, marea: -9, presagio: -9, bajo: -9,
         mitad: desde >= golpeDeCarta(o.palo.punto), tarde: desde >= golpeDeCarta(o.palo.punto2), visto: { respiri: null, carta: null, oleada: null }

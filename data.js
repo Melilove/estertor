@@ -131,7 +131,7 @@ const PALOS = [
     susurros: { 0: ['La Porta Rossa', 'Onda te espera'] } },
   // En Denari la moneda se guarda dos veces: con las acorazadas (punto) y antes del enjambre (punto2).
   { id: 'denari', nombre: 'Denari', es: 'oros', color: '#ffd166', melodia: "L'Oro lento", gata: 'Ciuffo', clave: 6, punto: 6, punto2: 9,
-    reglas: 'Las naves llegan de todos lados. Toca hacia donde vienen cuando crucen el aro. La acorazada pide tres ronroneos. Tu gata se lleva el huevo del anillo dorado. Con el anillo de tu nave lleno, arrastra el dedo en círculo.',
+    reglas: 'Las naves llegan de todos lados. Toca hacia donde vienen cuando crucen el aro. La acorazada pide tres ronroneos. Tu gata se lleva el huevo del anillo dorado. Con el anillo de tu nave lleno, arrastra el dedo en círculo: a la Madre le quita un toque.',
     paleta: { b: '#08160f', c1: '#14392c', c2: '#4f7a62', c3: '#efe6c4' },
     susurros: { 0: ['La Porta Rossa', 'Ciuffo te espera'] } }
 ];

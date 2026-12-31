@@ -27,7 +27,7 @@ Con los cuatro gatos en casa se abre la puerta roja: cuatro viajes cortos, uno p
 a las gatitas perdidas. Arrastra con un dedo y dispara el ronroneo de tu gato con el otro, hasta dos seguidos: las ondas duermen los filos.
 Ya están **Spade** (filos, con Spina al final) y **Coppe** (saltar de anillo en anillo, con Augurio al final), cada uno del As al Re con punto de retorno en el Fante. Están también **Bastoni** (con Onda al final) y **Denari** (con Ciuffo).
 
-En Denari, con 8 aciertos se llena el anillo de tu nave: arrastra el dedo en círculo y durante 4 segundos el radar duerme lo que barre. Denari guarda el retorno en el Sette y en el Dieci.
+En Denari, con 8 aciertos se llena el anillo de tu nave: arrastra el dedo en círculo y durante 4 segundos el radar duerme lo que barre, y a la Madre le quita un toque. Denari guarda el retorno en el Sette y en el Dieci.
 
 Con los cuatro palos se abre **L'Ossario**, tres salas de ingenio. Ya está la primera, **la médula**: gira las vértebras para llevar el pulso del corazón al huevo antes de que ella llegue.
 
