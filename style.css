@@ -60,6 +60,36 @@ button.principal { background: var(--c2); min-width: 180px; font-size: 18px; }
 .bloque small { font-size: 12px; opacity: 1; color: #ffd166; }
 .bloque.cerrado small, .bloque.cerrado b { color: var(--c3); opacity: .65; }
 .bloque.cerrado .llama { opacity: .35; }
+
+/* L'Ossario */
+#osa-salas { display: flex; flex-direction: column; gap: 12px; width: min(100%, 320px); }
+button.sala { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 14px; padding: 14px 10px; background: var(--c1); }
+button.sala b { font-weight: 400; font-size: 18px; color: #ffd166; }
+button.sala small { font-size: 12px; color: #c39bff; }
+button.sala.cerrada { background: none; border-color: var(--c1); }
+button.sala.cerrada b, button.sala.cerrada span, button.sala.cerrada small { color: var(--c3); opacity: .55; }
+#medula { gap: 6px; }
+#med-tablero { width: min(100%, 320px); }
+#med-tablero svg { display: block; width: 100%; max-height: calc(100vh - 230px); margin: 0 auto; touch-action: manipulation; user-select: none; }
+#med-tablero .pieza { cursor: pointer; outline: none; }
+#med-tablero .pieza rect { fill: rgb(255 255 255 / .04); stroke: var(--c1); stroke-width: 1.5; }
+#med-tablero .pieza:focus-visible rect { stroke: var(--c3); stroke-width: 2.5; }
+#med-tablero .hueso { transition: transform .16s ease-out; }
+#med-tablero .hueso path { fill: none; stroke: var(--c3); stroke-width: 7; stroke-linejoin: round; }
+#med-tablero .hueso circle { fill: var(--c3); stroke: var(--c1); stroke-width: 2; }
+#med-tablero .pieza.luz rect { fill: rgb(255 209 102 / .18); }
+#med-tablero .pieza.luz path { stroke: #ffd166; }
+#med-tablero .pieza.luz circle { fill: #ffd166; }
+#med-tablero .pieza.dica rect { stroke: #c39bff; stroke-width: 3; }
+#med-tablero .arranque { stroke: #ffd166; stroke-width: 6; }
+#med-tablero .cuenta circle { fill: none; stroke: var(--c2); stroke-width: 1.5; }
+#med-tablero .cuenta circle.lleno { fill: var(--c2); }
+#med-fin { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#med-fin[hidden] { display: none; }
+#med-gata { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+#med-gata svg { width: 30px; height: 30px; }
+#med-gata:disabled { opacity: .4; }
+@media (prefers-reduced-motion: reduce) { #med-tablero .hueso { transition: none; } }
 @keyframes sube { from { opacity: 0; transform: translateY(24px); } }
 #inicio.abierto #ini-musa { opacity: .14; }
 #inicio.abierto #ini-ficha, #inicio.abierto #huesos { visibility: hidden; }

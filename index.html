@@ -220,6 +220,25 @@
       <button id="ali-no">ahora no</button>
     </section>
 
+    <section id="ossario" class="pantalla" hidden>
+      <h2>L’Ossario</h2>
+      <p class="sub">tres salas, una detrás de otra</p>
+      <div id="osa-salas"></div>
+      <p class="nota">Al salir de las tres, Fenira estrena la gata nocturna.</p>
+      <button data-accion="salir">inicio</button>
+    </section>
+
+    <section id="medula" class="pantalla" hidden>
+      <h2>I · la médula</h2>
+      <p class="sub" id="med-texto">gira los huesos y lleva el pulso</p>
+      <div id="med-tablero"></div>
+      <div id="med-fin" hidden></div>
+      <div class="fila">
+        <button id="med-gata" hidden></button>
+        <button id="med-volver">salir</button>
+      </div>
+    </section>
+
     <div id="aparece" hidden></div>
     <p id="aviso" role="status"></p>
   </main>
@@ -232,6 +251,7 @@
   <script src="falo.js"></script>
 <script src="denari.js"></script>
   <script src="escenas.js"></script>
+  <script src="ossario.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

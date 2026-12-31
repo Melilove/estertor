@@ -2,7 +2,7 @@
 // Una versión nueva se descarga aparte y espera hasta que la persona toca "actualizar".
 importScripts('version.js');
 const CAJA = 'estertor-' + self.ESTERTOR_VERSION;
-const ARCHIVOS = ['./', 'index.html', 'style.css', 'version.js', 'data.js', 'art.js', 'fenira.js', 'audio.js', 'game.js', 'falo.js', 'denari.js', 'escenas.js', 'app.js',
+const ARCHIVOS = ['./', 'index.html', 'style.css', 'version.js', 'data.js', 'art.js', 'fenira.js', 'audio.js', 'game.js', 'falo.js', 'denari.js', 'escenas.js', 'ossario.js', 'app.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 const LETRA = 'https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap';

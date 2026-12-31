@@ -4,6 +4,8 @@ const DENARI = (() => {
   const W = 360;
   // La nave vale desde un poco antes del aro hasta que casi te alcanza.
   const ANTES = .24, DESPUES = .27, TOL = 36 * Math.PI / 180, VIDAS = 4, LUNA = 12, MADRE = 8, R = 84;
+  // Il giro: con el anillo lleno, el dedo gira la nave y el radar duerme lo que barre.
+  const CARGA = 12, DURA_GIRO = 4, ANCHO = 16 * Math.PI / 180, ARRASTRE = 55 * Math.PI / 180;
   const P = 60 / 124;
   const tiempo = b => b * P;
   const golpeEn = t => t / P;
@@ -187,7 +189,7 @@ const DENARI = (() => {
     e.vidas--; e.destello = t;
     SONIDO.efecto('golpe');
     navigator.vibrate && navigator.vibrate(90);
-    decir({ nave: 'te alcanzó', ruido: 'no había nave', madre: 'la madre te mordió' }[motivo], cy() + 34, '#c9785a', .8);
+    decir({ nave: 'te alcanzó', ruido: 'no había nave', madre: 'la madre te mordió' }[motivo], cy() + 50, '#c9785a', .8);
     if (e.vidas > 0) {
       if (e.vidas === 1) susurrar('Último latido', 'que no se apague la moneda');
       return;
@@ -255,6 +257,8 @@ const DENARI = (() => {
 
   function acierto() {
     e.combo++; e.aciertos++; e.mejor = Math.max(e.mejor, e.combo);
+    e.perdonado = false;
+    if (e.t >= e.giroHasta && e.carga < CARGA && ++e.carga === CARGA) { SONIDO.efecto('luna'); decir('arrastra el dedo en círculo', cy() + R + 130, '#ffd166', 3); }
     e.ruido = Math.max(0, e.ruido - .34);
     if (e.combo % 16 === 0 && e.vidas < VIDAS) { e.vidas++; decir('un latido vuelve', H * .26, '#ffd166', 1.8); }
     crecerLuna();
@@ -276,9 +280,13 @@ const DENARI = (() => {
     if (!mejor) {
       // Si ya la calmó tu gata, apuntarle no cuesta nada.
       if (e.notas.some(n => (n.regalo || n.calma) && Math.abs(t - n.t) <= .35 && separa(a, angulo(n)) <= TOL)) return;
-      if (temprano) decir('aún no', cy() + 34, '#4f7a62', .5);
+      if (temprano) decir('aún no', cy() + 50, '#4f7a62', .5);
       // Tocar por tocar no sirve: la tercera vez apaga un latido.
-      if (e.notas.length && t > e.notas[0].t - 1 && ++e.ruido >= 3) { e.ruido = 0; herir('ruido'); }
+      if (e.notas.length && t > e.notas[0].t - 1 && ++e.ruido >= 3) {
+        // Con el anillo lleno, el primer toque de un arrastre no puede costar un latido.
+        if (e.carga >= CARGA && !e.perdonado) { e.perdonado = true; e.ruido = 2; }
+        else { e.ruido = 0; herir('ruido'); }
+      }
       return;
     }
     SONIDO.efecto('zum');
@@ -286,6 +294,29 @@ const DENARI = (() => {
     if (mejor.escudo > 1) { mejor.escudo--; mejor.rebote = t; mejor.t += P; }
     else dormir(mejor);
     acierto();
+  }
+
+  const vuelta = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // El radar va desde el ángulo a0 y recorre d. A la madre no le hace nada.
+  function barrer(a0, d) {
+    const t = e.t = ahoraMismo();
+    e.giro = a0 + d; e.barrido += Math.abs(d);
+    if (d) e.sentido = Math.sign(d);
+    for (const n of e.notas) {
+      if (n.calma || !visible(n, t)) continue;
+      const desde = vuelta(lugar(n, t).a - a0);
+      if (desde < Math.min(0, d) - ANCHO || desde > Math.max(0, d) + ANCHO) continue;
+      if (n.escudo > 1) { // la acorazada pierde una capa por vuelta
+        if (n.capa !== undefined && e.barrido - n.capa < Math.PI * 1.8) continue;
+        n.capa = e.barrido; n.escudo--;
+      } else { n.regalo = true; dormir(n); }
+      SONIDO.efecto('zum'); acierto();
+    }
+  }
+  function girar(a0, d) {
+    e.carga = 0; e.giroHasta = ahoraMismo() + DURA_GIRO; e.barrido = 0;
+    SONIDO.efecto('marea'); navigator.vibrate && navigator.vibrate(40);
+    barrer(a0, d);
   }
 
   function avanzar(dt) {
@@ -461,6 +492,21 @@ const DENARI = (() => {
     });
     naveGata(gata, t);
 
+    // El radar de il giro, con su estela.
+    if (t < e.giroHasta) {
+      for (let i = 0; i < 8; i++) {
+        const fin = e.giro - e.sentido * i * .38, ini = fin - e.sentido * .38;
+        g.globalAlpha = .32 - i * .037; g.beginPath(); g.moveTo(X, Y); g.arc(X, Y, R + 66, ini, fin, e.sentido < 0); relleno('#8ff0c0');
+      }
+      g.globalAlpha = 1; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(e.giro) * (R + 66), Y + Math.sin(e.giro) * (R + 66)); trazo('#8ff0c0', 3);
+      texto('quedan ' + Math.ceil(e.giroHasta - t) + ' s', X, Y + R + 130, '#8ff0c0', 16);
+    }
+    // El anillo que carga il giro.
+    const llena = e.carga >= CARGA, resto = t < e.giroHasta ? (e.giroHasta - t) / DURA_GIRO : e.carga / CARGA;
+    ovalo(X, Y, 31, 31, null, '#24382e', 5);
+    if (resto > 0) { g.beginPath(); g.arc(X, Y, 31, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, resto)); trazo(t < e.giroHasta ? '#8ff0c0' : '#ffd166', llena ? 6 + pulso * 3 : 5); }
+    if (llena) texto('gira', X, Y - 42, '#ffd166', 14);
+
     // Tu nave.
     g.save(); g.translate(X, Y); g.rotate(e.giro + Math.PI / 2); g.scale(1.3, 1.3);
     relleno('#14392c', FORMA.yo); trazo('#efe6c4', 1.5, FORMA.yo); ovalo(0, 1, 3, 5, '#efe6c4');
@@ -505,13 +551,37 @@ const DENARI = (() => {
   function parar() { corriendo = false; cancelAnimationFrame(cuadro); }
 
   // ---------- Dedos: se toca hacia donde viene la nave ----------
+  function punta(ev) {
+    const r = lienzo.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width * W - W / 2, y = (ev.clientY - r.top) / r.height * H - cy();
+    return { a: Math.atan2(y, x), lejos: Math.hypot(x, y) };
+  }
   lienzo.addEventListener('pointerdown', ev => {
     if (!e || !corriendo) return;
     ev.preventDefault();
-    const r = lienzo.getBoundingClientRect();
-    const x = (ev.clientX - r.left) / r.width * W - W / 2, y = (ev.clientY - r.top) / r.height * H - cy();
-    if (Math.hypot(x, y) > 18) tocar(Math.atan2(y, x));
+    const p = punta(ev);
+    if (p.lejos <= 18) return;
+    try { lienzo.setPointerCapture(ev.pointerId); } catch {}
+    e.dedo = { id: ev.pointerId, a: p.a, neto: 0, ruido: e.ruido };
+    if (ahoraMismo() < e.giroHasta) barrer(p.a, 0); // durante el giro, tocar apunta el radar
+    else tocar(p.a);
   });
+  lienzo.addEventListener('pointermove', ev => {
+    const q = e && e.dedo;
+    if (!q || !corriendo || q.id !== ev.pointerId) return;
+    const p = punta(ev);
+    if (p.lejos < 34) return; // cerca del centro el ángulo salta solo
+    const d = vuelta(p.a - q.a);
+    if (ahoraMismo() < e.giroHasta) barrer(q.a, d);
+    else if (e.carga >= CARGA && e.madre.dormida === null) {
+      q.neto += d;
+      if (Math.abs(q.neto) >= ARRASTRE) { e.ruido = q.ruido; girar(p.a - q.neto, q.neto); }
+    }
+    q.a = p.a;
+  });
+  const soltar = ev => { if (e && e.dedo && e.dedo.id === ev.pointerId) e.dedo = null; };
+  lienzo.addEventListener('pointerup', soltar);
+  lienzo.addEventListener('pointercancel', soltar);
   lienzo.addEventListener('contextmenu', ev => ev.preventDefault());
   const TECLAS = { d: 0, c: 1, x: 2, z: 3, a: 4, q: 5, w: 6, e: 7, arrowright: 0, arrowdown: 2, arrowleft: 4, arrowup: 6 };
   addEventListener('keydown', ev => {
@@ -531,6 +601,7 @@ const DENARI = (() => {
         notas: partitura().map(n => Object.assign(n, { t: tiempo(n.beat), viaje: OLEADAS[oleadaDe(n.beat)].viaje, escudo: ESCUDOS[n.tipo], hecha: false, dormida: null, rebote: null }))
           .filter(n => n.beat >= desde),
         madre: { golpes: 0, k: 0, t: tiempo(LLEGA_MADRE), rebote: null, dormida: null, fantasma: -1 },
+        carga: 0, giroHasta: -9, barrido: 0, sentido: 1, dedo: null, perdonado: false,
         vidas: VIDAS, combo: 0, mejor: 0, aciertos: 0, inmune: -9, ruido: 0, destello: -9, giro: -Math.PI / 2, ondas: [], frases: [],
         luna: v.luna || 0, revivio: !!v.revivio, avisada: false, orbita: false, poderHasta: -9, marea: -9, presagio: -9, bajo: -9,
         mitad: desde >= golpeDeCarta(o.palo.punto), visto: { respiri: null, carta: null, oleada: null }

@@ -61,7 +61,7 @@
     return f;
   };
 
-  const pantallas = ['escena', 'historia', 'inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada', 'vestidor', 'cierre'];
+  const pantallas = ['escena', 'historia', 'inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada', 'vestidor', 'cierre', 'ossario', 'medula'];
   let enEspera = null; // versión nueva ya descargada
   // El aviso de versión nueva solo aparece en el inicio, para no interrumpir un viaje.
   const pintarNueva = () => $('nueva').hidden = !(enEspera && !$('inicio').hidden);
@@ -232,6 +232,7 @@
     puerta: '<path d="M-10 13V-4C-10-18 10-18 10-4V13Z" fill="#d42b3c" stroke="#ff5fa8" stroke-width="2"/><circle cx="5" cy="3" r="1.8" fill="#ffd166"/>',
     hueso: '<g stroke="#8a5a5a" fill="#8a5a5a"><path d="M-7 7L7-7" stroke-width="4"/><path d="M-9 6a2.6 2.6 0 1 0 .1 0M-6 9a2.6 2.6 0 1 0 .1 0M9-11a2.6 2.6 0 1 0 .1 0M6-14a2.6 2.6 0 1 0 .1 0" stroke="none"/></g>'
   };
+  DIBUJOS.huesoVivo = DIBUJOS.hueso.replaceAll('#8a5a5a', '#e0c2ba');
   function bloque(borde, dibujo, nombre, detalle, accion, cerrado) {
     const b = boton('', 'bloque' + (cerrado ? ' cerrado' : ''), accion);
     b.innerHTML = vertebraBloque(borde, DIBUJOS[dibujo]) + `<span><b>${nombre}</b><small>${detalle}</small></span>`;
@@ -246,7 +247,8 @@
     asomar(null);
     if (!si) return $('bloques').replaceChildren();
     $('bloques').replaceChildren(
-      bloque('#8a5a5a', 'hueso', 'III · l’ossario', 'pronto', () => aviso('L’Ossario se abre pronto'), true),
+      bloque(osario() ? '#e0c2ba' : '#8a5a5a', osario() ? 'huesoVivo' : 'hueso', 'III · l’ossario', osario() ? 'tres salas' : 'completa los 4 palos',
+        () => osario() ? verOssario() : aviso('L’Ossario se abre cuando completes los 4 palos'), !osario()),
       bloque(puerta ? '#ff5fa8' : '#8a5a5a', 'puerta', 'II · la puerta roja', puerta ? '4 palos' : 'junta los 4 gatitos',
         () => puerta ? cruzar() : aviso('La puerta roja espera a los cuatro gatitos'), !puerta),
       bloque(casa ? '#ffd166' : '#8a5a5a', 'fuego', 'Bellisimalandia', casa ? 'Fenira y tus gatas' : 'termina el viaje una vez',
@@ -254,6 +256,47 @@
       bloque('var(--c3)', 'viaje', 'I · el viaje', activa() && datos.punto ? 'sigue desde ' + romano(datos.punto) : '22 arcanos', preparar));
   }
   $('des-hueso').innerHTML = sacro();
+
+  // ---------- L'Ossario ----------
+  // Se abre con los cuatro palos; la nave secreta entra antes, para probar.
+  const osario = () => !!activa() && (datos.rescatadas >= 4 || activa().id === 'afelio');
+  const SALAS = [['I · la médula', 'ella despierta', 'gata: te muestra un giro'], ['II · la cerradura', 'abres su tumba', 'gata: te revela un símbolo'],
+    ['III · la caza', 'huyes: ya te oyó', 'gata: la detiene un turno']];
+  function verOssario() {
+    SONIDO.iniciar(); SONIDO.modo('menu');
+    $('osa-salas').replaceChildren(...SALAS.map(([nombre, que, gata], i) => {
+      const lista = i === 0, hecha = datos.ossario > i;
+      const b = boton('', 'sala' + (lista ? '' : ' cerrada'), () => lista ? verMedula() : aviso('Esta sala se abre pronto'));
+      b.append(el('b', '', nombre), el('span', '', lista ? (hecha ? 'superada · jugar de nuevo' : que) : 'pronto'), el('small', '', gata));
+      return b;
+    }));
+    mostrar('ossario');
+  }
+  // La gata que acompaña: la última elegida o, si no hay, la primera que llegó.
+  const gataDeSala = () => datos.gataPalo ?? datos.gato ?? (conmigo()[0] ?? null);
+  function verMedula() {
+    const gata = gataDeSala(), b = $('med-gata');
+    $('med-fin').hidden = true; $('med-fin').replaceChildren();
+    $('med-texto').textContent = 'gira los huesos y lleva el pulso';
+    b.hidden = gata === null; b.disabled = false;
+    if (gata !== null) b.innerHTML = ARTE.carita(gata) + '<span>' + FICHAS_GATOS[gata].apodo + ': muestra un giro</span>';
+    mostrar('medula');
+    MEDULA.empezar($('med-tablero'), {
+      ganar() {
+        datos.ossario = Math.max(datos.ossario || 0, 1); guardar();
+        finMedula('Ella despierta.', 'La cerradura se abre pronto.', 'volver a las salas', verOssario);
+      },
+      llego() { finMedula('Ella llegó.', 'El tablero vuelve a empezar igual: ya lo conoces un poco más.', 'otra vez', verMedula); }
+    });
+  }
+  function finMedula(titulo, texto, accion, sigue) {
+    $('med-gata').hidden = true;
+    $('med-texto').textContent = titulo;
+    $('med-fin').replaceChildren(el('p', 'nota', texto), boton(accion, 'principal', sigue));
+    $('med-fin').hidden = false;
+  }
+  $('med-gata').onclick = () => { if (MEDULA.dica()) $('med-gata').disabled = true; };
+  $('med-volver').onclick = verOssario;
   // Tocar fuera de la columna la guarda.
   $('inicio').addEventListener('click', ev => { if (!$('bloques').hidden && !ev.target.closest('#pie')) abrirBloques(false); });
 
