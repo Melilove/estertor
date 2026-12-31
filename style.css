@@ -84,11 +84,47 @@ button.sala.cerrada b, button.sala.cerrada span, button.sala.cerrada small { col
 #med-tablero .arranque { stroke: #ffd166; stroke-width: 6; }
 #med-tablero .cuenta circle { fill: none; stroke: var(--c2); stroke-width: 1.5; }
 #med-tablero .cuenta circle.lleno { fill: var(--c2); }
-#med-fin { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#med-fin[hidden] { display: none; }
-#med-gata { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-#med-gata svg { width: 30px; height: 30px; }
-#med-gata:disabled { opacity: .4; }
+#med-fin, #cer-fin { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#med-fin[hidden], #cer-fin[hidden] { display: none; }
+#med-gata, #cer-gata { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+#med-gata svg, #cer-gata svg { width: 30px; height: 30px; }
+#med-gata:disabled, #cer-gata:disabled { opacity: .4; }
+/* Sala II, la cerradura. */
+#cerradura { gap: 6px; }
+#cer-tablero { position: relative; width: min(100%, 320px); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#cer-tablero svg { display: block; }
+.cer-escena { width: 100%; }
+.cer-jaula { cursor: pointer; touch-action: manipulation; }
+.cer-costilla { transition: transform .25s ease-out; }
+.cer-reloj { transform-origin: 42px 48px; }
+.cer-reloj.voltea { animation: cer-voltea .6s ease-in-out; }
+@keyframes cer-voltea { from { transform: rotate(-180deg); } to { transform: rotate(0); } }
+.cer-aviso { min-height: 16px; font-size: 12px; color: #c39bff; }
+.cer-historia { width: 100%; height: clamp(128px, calc(100vh - 482px), 212px); height: clamp(128px, calc(100dvh - 482px), 212px); overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cer-historia > * { flex-shrink: 0; }
+.cer-perdida { height: 30px; line-height: 30px; font-size: 11px; color: var(--c2); }
+.cer-intento { display: flex; align-items: center; gap: 6px; }
+.cer-intento > svg { width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: rgb(255 255 255 / .05); border: 1.5px solid var(--c1); }
+.cer-marcas { display: grid; grid-template-columns: 14px 14px; gap: 2px; margin-left: 10px; }
+.cer-marcas svg { width: 14px; height: 14px; }
+.cer-marcas path { stroke-width: 2.6; stroke: var(--c2); fill: none; }
+.cer-marcas path.lleno { fill: var(--c2); }
+.cer-marcas path.nada { stroke: var(--c1); }
+.cer-huecos, .cer-fichas { display: flex; gap: 6px; }
+#cer-tablero button { touch-action: manipulation; }
+#cer-tablero button.cer-hueco { width: 50px; height: 50px; min-height: 0; padding: 0; display: grid; place-items: center; border: 2px dashed #ffd166; border-radius: 50%; }
+#cer-tablero button.cer-hueco.llena { border-style: solid; background: var(--c1); }
+#cer-tablero button.cer-hueco.gata { border-color: #c39bff; border-width: 3px; }
+.cer-hueco svg { width: 36px; height: 36px; }
+#cer-tablero button.cer-ficha { position: relative; width: 46px; height: 50px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 10px; border-color: var(--c1); background: rgb(255 255 255 / .04); }
+#cer-tablero button.cer-ficha:disabled { opacity: .25; }
+#cer-tablero button.cer-ficha.preso { border: 2px dashed var(--c2); animation: cer-llama .7s ease-in-out infinite; }
+@keyframes cer-llama { 50% { border-color: #ffd166; transform: scale(1.08); } }
+.cer-ficha svg { width: 34px; height: 34px; }
+.cer-ficha.preso svg { opacity: .45; }
+.cer-ficha b { position: absolute; right: -3px; top: -8px; min-width: 19px; border-radius: 10px; background: var(--c2); color: #fff3ee; font-weight: 400; font-size: 13px; line-height: 19px; }
+#cer-tablero .cer-abrir:disabled { opacity: .4; }
+#cer-tablero .cer-boca { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
 @media (prefers-reduced-motion: reduce) { #med-tablero .hueso { transition: none; } }
 @keyframes sube { from { opacity: 0; transform: translateY(24px); } }
 #inicio.abierto #ini-musa { opacity: .14; }

@@ -29,7 +29,7 @@ Ya están **Spade** (filos, con Spina al final) y **Coppe** (saltar de anillo en
 
 En Denari, con 8 aciertos se llena el anillo de tu nave: arrastra el dedo en círculo y durante 4 segundos el radar duerme lo que barre, y a la Madre le quita un toque. Denari guarda el retorno en el Sette y en el Dieci.
 
-Con los cuatro palos se abre **L'Ossario**, tres salas de ingenio. Ya está la primera, **la médula**: gira las vértebras para llevar el pulso del corazón al huevo antes de que ella llegue.
+Con los cuatro palos se abre **L'Ossario**, tres salas de ingenio. Ya están dos. En **la médula** giras las vértebras para llevar el pulso del corazón al huevo antes de que ella llegue. En **la cerradura**, que se abre al pasar la médula, adivinas el orden de cuatro amuletos de Bellisimalandia con 6 llaves: un corazón lleno es un amuleto en su lugar y uno vacío va en otro lugar. Cada llave dura 20 segundos en un reloj de arena galáctico, y su boca puede robarte hasta dos amuletos: se rescatan tocándolos 5 veces y vuelven todos con la llave siguiente.
 
 ## Instalar en Android
 

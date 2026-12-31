@@ -61,7 +61,7 @@
     return f;
   };
 
-  const pantallas = ['escena', 'historia', 'inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada', 'vestidor', 'cierre', 'ossario', 'medula'];
+  const pantallas = ['escena', 'historia', 'inicio', 'ritual', 'revelacion', 'zarpe', 'juego', 'pausa', 'radar', 'perdida', 'hogar', 'nave', 'gatos', 'habitat', 'porta', 'rescate', 'aliada', 'vestidor', 'cierre', 'ossario', 'medula', 'cerradura'];
   let enEspera = null; // versión nueva ya descargada
   // El aviso de versión nueva solo aparece en el inicio, para no interrumpir un viaje.
   const pintarNueva = () => $('nueva').hidden = !(enEspera && !$('inicio').hidden);
@@ -69,6 +69,7 @@
     quitarFenira();
     pantallas.forEach(p => $(p).hidden = !ids.includes(p)); pintarNueva();
     if (!ids.includes('escena')) ESCENA.terminar();
+    if (!ids.includes('cerradura')) CERRADURA.terminar();
   }
 
   // ---------- Fenira renace ----------
@@ -260,14 +261,16 @@
   // ---------- L'Ossario ----------
   // Se abre con los cuatro palos; la nave secreta entra antes, para probar.
   const osario = () => !!activa() && (datos.rescatadas >= 4 || activa().id === 'afelio');
-  const SALAS = [['I · la médula', 'ella despierta', 'gata: te muestra un giro'], ['II · la cerradura', 'abres su tumba', 'gata: te revela un símbolo'],
+  const SALAS = [['I · la médula', 'ella despierta', 'gata: te muestra un giro'], ['II · la cerradura', 'abres su tumba', 'gata: te revela un amuleto'],
     ['III · la caza', 'huyes: ya te oyó', 'gata: la detiene un turno']];
   function verOssario() {
     SONIDO.iniciar(); SONIDO.modo('menu');
     $('osa-salas').replaceChildren(...SALAS.map(([nombre, que, gata], i) => {
-      const lista = i === 0, hecha = datos.ossario > i;
-      const b = boton('', 'sala' + (lista ? '' : ' cerrada'), () => lista ? verMedula() : aviso('Esta sala se abre pronto'));
-      b.append(el('b', '', nombre), el('span', '', lista ? (hecha ? 'superada · jugar de nuevo' : que) : 'pronto'), el('small', '', gata));
+      // La II se abre al pasar la médula (la nave secreta entra antes, para probar).
+      const lista = i === 0 || (i === 1 && (datos.ossario >= 1 || activa().id === 'afelio')), hecha = datos.ossario > i;
+      const b = boton('', 'sala' + (lista ? '' : ' cerrada'),
+        () => lista ? (i ? verCerradura() : verMedula()) : aviso(i === 1 ? 'Primero pasa la médula' : 'Esta sala se abre pronto'));
+      b.append(el('b', '', nombre), el('span', '', lista ? (hecha ? 'superada · jugar de nuevo' : que) : i === 1 ? 'pasa la médula' : 'pronto'), el('small', '', gata));
       return b;
     }));
     mostrar('ossario');
@@ -284,7 +287,7 @@
     MEDULA.empezar($('med-tablero'), {
       ganar() {
         datos.ossario = Math.max(datos.ossario || 0, 1); guardar();
-        finMedula('Ella despierta.', 'La cerradura se abre pronto.', 'volver a las salas', verOssario);
+        finMedula('Ella despierta.', 'La cerradura ya está abierta.', 'volver a las salas', verOssario);
       },
       llego() { finMedula('Ella llegó.', 'El tablero vuelve a empezar igual: ya lo conoces un poco más.', 'otra vez', verMedula); }
     });
@@ -297,6 +300,29 @@
   }
   $('med-gata').onclick = () => { if (MEDULA.dica()) $('med-gata').disabled = true; };
   $('med-volver').onclick = verOssario;
+  function verCerradura() {
+    const gata = gataDeSala(), b = $('cer-gata');
+    $('cer-fin').hidden = true; $('cer-fin').replaceChildren();
+    $('cer-texto').textContent = 'adivina el orden y abre la tumba';
+    b.hidden = gata === null; b.disabled = false;
+    if (gata !== null) b.innerHTML = ARTE.carita(gata) + '<span>' + FICHAS_GATOS[gata].apodo + ': revela un amuleto</span>';
+    mostrar('cerradura');
+    CERRADURA.empezar($('cer-tablero'), {
+      ganar() {
+        datos.ossario = Math.max(datos.ossario || 0, 2); guardar();
+        finCerradura('La tumba se abre.', 'La caza se abre pronto.', 'volver a las salas', verOssario);
+      },
+      despierta() { finCerradura('Ella despierta.', 'Arriba quedó el orden que era. La próxima vez cambia.', 'otra vez', verCerradura); }
+    });
+  }
+  function finCerradura(titulo, texto, accion, sigue) {
+    $('cer-gata').hidden = true;
+    $('cer-texto').textContent = titulo;
+    $('cer-fin').replaceChildren(el('p', 'nota', texto), boton(accion, 'principal', sigue));
+    $('cer-fin').hidden = false;
+  }
+  $('cer-gata').onclick = () => { if (CERRADURA.revelar()) $('cer-gata').disabled = true; };
+  $('cer-volver').onclick = verOssario;
   // Tocar fuera de la columna la guarda.
   $('inicio').addEventListener('click', ev => { if (!$('bloques').hidden && !ev.target.closest('#pie')) abrirBloques(false); });
 
