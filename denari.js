@@ -5,7 +5,7 @@ const DENARI = (() => {
   // La nave vale desde un poco antes del aro hasta que casi te alcanza.
   const ANTES = .24, DESPUES = .27, TOL = 36 * Math.PI / 180, VIDAS = 4, LUNA = 12, MADRE = 8, R = 84;
   // Il giro: con el anillo lleno, el dedo gira la nave y el radar duerme lo que barre.
-  const CARGA = 12, DURA_GIRO = 4, ANCHO = 16 * Math.PI / 180, ARRASTRE = 55 * Math.PI / 180;
+  const CARGA = 8, DURA_GIRO = 4, ANCHO = 16 * Math.PI / 180, ARRASTRE = 55 * Math.PI / 180;
   const P = 60 / 124;
   const tiempo = b => b * P;
   const golpeEn = t => t / P;
