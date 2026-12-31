@@ -705,11 +705,16 @@
 
   // El cierre se ve cuando las cuatro gatas de la puerta roja ya están en casa.
   let trasCierre = porta;
+  let relojCierre = 0;
   function verCierre(volverA) {
     trasCierre = volverA;
-    $('cie-escena').innerHTML = FENIRA.umbral(traje());
+    const cuadro = FENIRA.caminata($('cie-escena'), traje());
     SONIDO.modo('hogar'); SONIDO.efecto('fenix');
     mostrar('cierre');
+    cancelAnimationFrame(relojCierre);
+    const cero = performance.now();
+    const paso = ahora => { if (!$('cierre').hidden && !cuadro(Math.max(0, ahora - cero) / 1000)) relojCierre = requestAnimationFrame(paso); };
+    cuadro(0); relojCierre = requestAnimationFrame(paso);
   }
   $('cie-seguir').onclick = () => trasCierre();
   $('res-cierre').onclick = () => verCierre(porta);

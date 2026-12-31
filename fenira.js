@@ -42,14 +42,17 @@ const peloArriba = () => F('M90 86C80 46 98 26 122 26C148 26 162 48 150 90C149 7
   mechones() + P('M110 37Q108 48 106 60M123 33Q122 48 120 60M137 40Q142 50 141 60', BRILLO, 1.4, 'opacity=".8"');
 const oreja = () => F('M93 84C80 82 70 68 62 54C78 60 90 68 96 76Z', PIEL, SOMBRA, 1) + E(73, 66, 2.2, 2.2, ORO);
 const joyas = () => M(91.5, 101, .85, gatito(LILA, ORO)) + M(148.5, 101, .85, gatito(LILA, ORO));
-function cabeza() {
+function cabeza(guino) {
   const ojo = F('M96 82C102 72 113 74 118 85C110 91 100 89 96 82Z', '#160d33') + E(108, 82, 5.6, 5.6, '#4b3bb0') + E(108, 82, 3.4, 3.4, '#7a5be0') +
     E(108, 82, 1.3, 5, '#0c0720') + E(108, 82, .5, 3, CELESTE) + brillos([[104, 79, 2.4], [112, 85, 1.6, ORO], [101, 84, 1, ROSA], [113, 80, .9]]) +
     E(105, 76, 13, 6.5, '#e05bd0', 'none', 1, 'opacity=".55" transform="rotate(12 105 76)"') +
     F('M95 82C100 72 112 73 118 84C112 77.5 103 76.5 98 82L85 72.5Z', '#0c0710') + P('M117 83.5L120 88', '#0c0710', 1.6) + P('M97 85Q106 91 115 86', '#0c0710', .9) + P('M94 83L86 79.5', '#0c0710', 1.2) +
     P('M96 71Q105 63 116 69', '#2a1520', 1.5);
+  // El guiño: el ojo de la derecha se cierra en una curva contenta, con su delineado.
+  const cerrado = T(E(105, 76, 13, 6.5, '#e05bd0', 'none', 1, 'opacity=".55" transform="rotate(12 105 76)"') + P('M97 85Q107 74 118 85', '#0c0710', 3) +
+    P('M97 85L85 78M99 81L92 74', '#0c0710', 1.6) + P('M96 71Q105 63 116 69', '#2a1520', 1.5), ESPEJO) + brillos([[153, 70, 6, ORO]]);
   return espejo(oreja() + P('M70 62Q82 70 91 79', SOMBRA, 1.2)) +
-    F('M120 42C146 42 154 62 151 84C148 103 133 118 120 127C107 118 92 103 89 84C86 62 94 42 120 42Z', PIEL) + espejo(ojo) +
+    F('M120 42C146 42 154 62 151 84C148 103 133 118 120 127C107 118 92 103 89 84C86 62 94 42 120 42Z', PIEL) + (guino ? ojo + cerrado : espejo(ojo)) +
     P('M120 88L117.5 98Q120 100 122.5 98', SOMBRA, 1.3) +
     F('M111.5 109Q115.5 103.5 120 107Q124.5 103.5 128.5 109Q120 118.5 111.5 109Z', '#8e2f55') + P('M112.5 109Q120 110.5 127.5 109', '#5a1836', .8) + E(123, 112.5, 2, .9, '#fff', 'none', 1, 'opacity=".8"') +
     brillos([[97, 95, 3.2], [103, 100, 1.8, ORO], [92, 90, 1.6, CELESTE], [143, 95, 3.2], [137, 100, 1.8, ORO], [148, 90, 1.6, CELESTE], [120, 92, 1.5, ORO], [96, 66, 1.8, ROSA], [144, 66, 1.8, ROSA]]) +
@@ -210,10 +213,10 @@ function cuerpoDe(n, atras) {
   if (!id) return piernasEscamas(atras) + plataforma() + (atras ? banoAtras() : banoFrente());
   return TRAJES[id].base(atras) + (atras ? TRAJES[id].atras() : TRAJES[id].frente());
 }
-function frente(n) {
+function frente(n, guino) {
   const p = POSES.garritas, [i, d] = p.brazos;
   return peloAtras() + cola(...colaDe(n)) + brazo(i) + brazo(d) + F(CUELLO, PIEL) + P('M111 122Q120 130 129 122', SOMBRA, 1, 'opacity=".5"') +
-    cuerpoDe(n, false) + antebrazo(i) + antebrazo(d) + tatuajes(i, d) + colgante(n === 1 ? 186 : 192) + cabeza() + p.manos(i, d);
+    cuerpoDe(n, false) + antebrazo(i) + antebrazo(d) + tatuajes(i, d) + colgante(n === 1 ? 186 : 192) + cabeza(guino) + p.manos(i, d);
 }
 function atras(n) {
   const [i, d] = POSES.reposo.brazos;
@@ -238,17 +241,66 @@ const renacer = (n, letrero) => cuadro('0 0 360 740', '<radialGradient id="fn-ar
   E(180, 380, 210, 300, 'url(#fn-ardor)') + '<g opacity=".45">' + fuegoPie(180, 610, 6.4, 11) + '</g>' + parada(180, 610, 1, frente(n)) + fuegoPie(92, 640, 4, 3.4) + fuegoPie(268, 640, 4, 3.4) + fuegoPie(180, 652, 5, 2) +
   brillos([[60, 180, 6, ORO], [306, 220, 5, AMBAR], [40, 420, 4, CORAL], [320, 470, 6, ORO], [86, 110, 4], [280, 120, 5, ORO]]) +
   (letrero ? texto(180, 70, 'Tornami, Fenira', 24, ORO) + texto(180, 700, 'la nave arde y renace', 16) : ''), 'Fenira aparece entre las llamas');
-// El cierre: de espaldas en la puerta roja.
-const umbral = n => cuadro('0 70 360 660', '<linearGradient id="fn-luz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2170"/><stop offset=".55" stop-color="#f0b9d6"/><stop offset="1" stop-color="#fff1c9"/></linearGradient>' +
+// El cierre: de espaldas en la puerta roja. La espalda va tres veces, recortada, para que dé pasos.
+const RECORTES = [['fn-c-izq', 'M84 256H120V460H60V300H84Z'], ['fn-c-der', 'M120 256H156V300H180V460H120Z'], ['fn-c-alto', 'M-40 -40H280V300H156V264H84V300H-40Z']];
+const umbral = n => {
+  const de = atras(n), pieza = (clase, clip) => `<g class="${clase}"><g clip-path="url(#${clip})">${de}</g></g>`;
+  return cuadro('0 70 360 660', RECORTES.map(([id, d]) => `<clipPath id="${id}"><path d="${d}"/></clipPath>`).join('') +
+  '<linearGradient id="fn-luz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2170"/><stop offset=".55" stop-color="#f0b9d6"/><stop offset="1" stop-color="#fff1c9"/></linearGradient>' +
   Array.from({ length: 24 }, (_, i) => E((i * 89) % 352 + 4, (i * 131) % 600 + 80, i % 5 ? .9 : 1.7, i % 5 ? .9 : 1.7, i % 2 ? CELESTE : CREMA, 'none', 1, `class="titila" style="animation-delay:-${i % 6 * .4}s"`)).join('') +
   F('M62 610V240Q62 100 180 100Q298 100 298 240V610Z', '#8c1f2e', ORO, 2) + F('M80 610V242Q80 120 180 120Q280 120 280 242V610Z', 'url(#fn-luz)', ORO, 1.5) +
   F('M80 610V242Q80 196 98 166L112 188V642L80 610Z', ROJO, ORO, 1.5) + E(104, 420, 4, 4, ORO) + F('M80 610H280L332 660H28Z', '#fff1c9', 'none', 1, 'opacity=".22"') +
   M(150, 190, 2.1, burbujaPlanta(0, 0, 1)) + E(150, 190, 22, 22, 'url(#fn-burbuja)', CELESTE, 1) + M(240, 230, 1.4, burbujaPlanta(0, 0, 1)) + E(240, 230, 16, 16, 'url(#fn-burbuja)', CELESTE, 1) +
-  suelo(184, 606) + parada(184, 606, .96, atras(n)) + brillos([[108, 260, 5], [262, 170, 4, ORO], [254, 420, 5], [120, 520, 4, ORO]]) +
-  texto(180, 690, 'Sono tornate. Anche tu.', 19, ORO) + texto(180, 714, 'ellas volvieron. Tú también.', 14), 'Fenira de espaldas en la puerta roja');
+  '<g class="cie-sombra">' + suelo(184, 606) + '</g>' +
+  `<g class="cie-ella" transform="translate(${184 - 120 * .96} ${606 - 437 * .96}) scale(.96)">` +
+  '<g class="cie-atras">' + pieza('cie-izq', 'fn-c-izq') + pieza('cie-der', 'fn-c-der') + pieza('cie-torso', 'fn-c-alto') + '</g>' +
+  `<g class="cie-frente" visibility="hidden">${frente(n)}</g><g class="cie-guino" visibility="hidden">${frente(n, true)}</g></g>` +
+  brillos([[108, 260, 5], [262, 170, 4, ORO], [254, 420, 5], [120, 520, 4, ORO]]) +
+  '<g class="cie-letrero">' + texto(180, 690, 'Sono tornate. Anche tu.', 19, ORO) + texto(180, 714, 'ellas volvieron. Tú también.', 14) + '</g>', 'Fenira en la puerta roja');
+};
+// Camina, se da vuelta, te guiña un ojo y sigue hasta perderse en la luz.
+// Devuelve una función que dibuja el segundo s y responde true cuando ya terminó.
+function caminata(donde, n) {
+  donde.innerHTML = umbral(n);
+  const q = c => donde.querySelector(c);
+  const svg = q('svg'), ella = q('.cie-ella'), sombra = q('.cie-sombra'), de = q('.cie-atras'), izq = q('.cie-izq'), der = q('.cie-der'), torso = q('.cie-torso'),
+    cara = q('.cie-frente'), guino = q('.cie-guino'), letrero = q('.cie-letrero');
+  const entre = v => Math.max(0, Math.min(1, v)), suave = v => { const u = entre(v); return u * u * (3 - 2 * u); };
+  const ver = (g, si) => g.setAttribute('visibility', si ? 'visible' : 'hidden');
+  const ancho = (g, a) => g.setAttribute('transform', `translate(120 0) scale(${Math.max(.05, a)} 1) translate(-120 0)`);
+  return s => {
+    const antes = suave((s - .7) / 1.4), despues = suave((s - 5.3) / 3.3);
+    const k = .96 - .12 * antes - .52 * despues, x = 184 - 2 * antes - 2 * despues, piso = 606 - 30 * antes - 124 * despues;
+    const se_va = entre(((s - 5.3) / 3.3 - .55) / .45);
+    ella.setAttribute('transform', `translate(${x - 120 * k} ${piso - 437 * k}) scale(${k})`);
+    sombra.setAttribute('transform', `translate(${x} ${piso}) scale(${k / .96}) translate(-184 -606)`);
+    ella.style.opacity = sombra.style.opacity = 1 - se_va;
+    ella.style.filter = se_va && se_va < 1 ? `brightness(${1 + se_va * 2.5})` : '';
+
+    const andando = (s > .7 && s < 2.1) || (s > 5.3 && s < 8.6);
+    const fase = (s - (s < 4 ? .7 : 5.3)) * Math.PI * 1.8;
+    const paso = (g, lado) => g.setAttribute('transform', `translate(0 ${andando ? -18 * Math.max(0, Math.sin(fase + lado)) : 0})`);
+    paso(izq, 0); paso(der, Math.PI);
+    const vaiven = andando ? Math.sin(fase) : 0;
+    torso.setAttribute('transform', `translate(${vaiven * 3} ${andando ? -Math.abs(Math.cos(fase)) * 4 : 0}) rotate(${vaiven * 1.6} 120 260)`);
+
+    // La media vuelta se hace angostando un lado y abriendo el otro.
+    const deFrente = s >= 2.3 && s < 5.1, cierraOjo = deFrente && s >= 3.5 && s < 4.25;
+    ver(de, !deFrente); ver(cara, deFrente && !cierraOjo); ver(guino, cierraOjo);
+    ancho(de, s < 3 ? (2.3 - s) / .2 : s < 6 ? (s - 5.1) / .2 : 1);
+    if (s < 2.1 || s >= 5.3) ancho(de, 1);
+    const abre = s < 4 ? (s - 2.3) / .2 : (5.1 - s) / .2;
+    ancho(cara, Math.min(1, abre)); ancho(guino, Math.min(1, abre));
+    // Mientras te mira, la vista se acerca.
+    const cerca = suave((s - 2.5) / .5) - suave((s - 4.5) / .4);
+    svg.setAttribute('viewBox', [92 * cerca, 70 + 84 * cerca, 360 - 180 * cerca, 660 - 330 * cerca].join(' '));
+    letrero.style.opacity = entre((s - 8.6) / .8);
+    return s >= 9.6;
+  };
+}
 
 const defs = "<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\"><linearGradient id=\"fn-melena\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"10\" x2=\"0\" y2=\"142\">\n    <stop offset=\"0\" stop-color=\"#ffd166\"/><stop offset=\".34\" stop-color=\"#ff8a3d\"/><stop offset=\".68\" stop-color=\"#e8344e\"/><stop offset=\"1\" stop-color=\"#7b2cbf\"/></linearGradient><linearGradient id=\"fn-noche\" gradientUnits=\"userSpaceOnUse\" x1=\"88\" y1=\"140\" x2=\"152\" y2=\"420\">\n    <stop offset=\"0\" stop-color=\"#3a2a55\"/><stop offset=\".3\" stop-color=\"#120d1c\"/><stop offset=\".7\" stop-color=\"#2a1b47\"/><stop offset=\"1\" stop-color=\"#08060d\"/></linearGradient><linearGradient id=\"fn-lila\" gradientUnits=\"userSpaceOnUse\" x1=\"90\" y1=\"150\" x2=\"150\" y2=\"230\">\n    <stop offset=\"0\" stop-color=\"#e3c8ff\"/><stop offset=\".35\" stop-color=\"#9a63e0\"/><stop offset=\".75\" stop-color=\"#c39bff\"/><stop offset=\"1\" stop-color=\"#5b2a86\"/></linearGradient><linearGradient id=\"fn-celeste\" gradientUnits=\"userSpaceOnUse\" x1=\"88\" y1=\"290\" x2=\"125\" y2=\"430\">\n    <stop offset=\"0\" stop-color=\"#e8f8ff\"/><stop offset=\".4\" stop-color=\"#6fb8f0\"/><stop offset=\".8\" stop-color=\"#9fd8ff\"/><stop offset=\"1\" stop-color=\"#2b6fb8\"/></linearGradient><pattern id=\"fn-panti-escamas\" patternUnits=\"userSpaceOnUse\" width=\"8\" height=\"8\"><rect width=\"8\" height=\"8\" fill=\"#2b1a66\" opacity=\".78\"/><path d=\"M0 0Q4 6 8 0M-4 4Q0 10 4 4M4 4Q8 10 12 4\" fill=\"none\" stroke=\"#4fe0d0\" stroke-width=\".9\"/><circle cx=\"4\" cy=\"1.4\" r=\".8\" fill=\"#c39bff\"/><circle cx=\"0\" cy=\"5.4\" r=\".8\" fill=\"#ff5fa8\"/></pattern><radialGradient id=\"fn-burbuja\" cx=\"38%\" cy=\"32%\" r=\"75%\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\".45\"/><stop offset=\".7\" stop-color=\"#9fd8ff\" stop-opacity=\".22\"/><stop offset=\"1\" stop-color=\"#c39bff\" stop-opacity=\".55\"/></radialGradient><linearGradient id=\"fn-fuego\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ffd166\"/><stop offset=\".5\" stop-color=\"#ff9f43\"/><stop offset=\"1\" stop-color=\"#e8344e\"/></linearGradient></svg>";
-return { defs, trajes: TRAJES_DE_FENIRA, enJardin, entera, busto, renacer, umbral };
+return { defs, trajes: TRAJES_DE_FENIRA, enJardin, entera, busto, renacer, caminata };
 })();
 
 // Bellisimalandia: el jardín donde viven las gatas.
